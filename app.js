@@ -473,7 +473,8 @@ async function loadExtra(feed,store,full){
       const row = {g1:e.g1||'',g2:e.g2||'',s,l,r,t:e.t,at:e.at,d:dur*36e5,tba:false,u:'',p,st:e.st||''};
       row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
     });
-    [...store.keys()].forEach(k=>{ if(String(k).startsWith('x_') && !keep.has(k)) store.delete(k); });
+    const lim = full ? Infinity : Date.now()+21*864e5;
+    [...store.keys()].forEach(k=>{ if(String(k).startsWith('x_') && !keep.has(k) && store.get(k).at<=lim) store.delete(k); });
     return store.size;
   }catch(e){ FEED_ERR[l+'#x'] = e && e.name==='AbortError' ? 'timeout' : 'tidak terhubung'; return 0; }
   finally{ clearTimeout(to); }
@@ -483,13 +484,14 @@ async function loadFeed(feed,full){
   const [s,l,r,p] = feed;
   if(!FEED_STATE[l]) FEED_STATE[l]='loading';
   const store = FEED_STORE[l] || (FEED_STORE[l]=new Map());
-  // 1) Jalur utama bola/basket: server /api/schedule (ESPN per hari + TheSportsDB), tanpa rentang tanggal
+  // 1) Server /api/schedule (ESPN per hari + SofaScore + TheSportsDB): paling lengkap untuk beberapa minggu ke depan
   const srv = await loadExtra(feed,store,full);
   let espnOk = srv>0;
-  // 2) Cara lama (rentang tanggal langsung ke ESPN) hanya kalau jalur server tidak memberi data
-  if(!srv){
+  // 2) Jadwal musim penuh langsung dari ESPN (rentang tanggal, seperti Premier League): SELALU dijalankan saat muat penuh
+  //    supaya semua liga (Super League, J1, MLS, Saudi, dll) lengkap sampai akhir musim; saat muat ringan hanya jika server kosong.
+  if(full || !srv){
     const lists = await pool(chunksOf(p,-1,full?HORIZON:21).map(([a,b])=>()=>fetchRange(p,a,b)),4);
-    espnOk = lists.some(x=>x!==null);
+    if(lists.some(x=>x!==null)) espnOk = true;
     lists.forEach(ev=>(ev||[]).forEach(e=>{
       const key = e.id || (e.date+'|'+e.name), row = toRow(e,feed);
       if(!row.at || row.st==='post'){ store.delete(key); return; }
