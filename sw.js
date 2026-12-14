@@ -1,6 +1,6 @@
 /* Service worker: aplikasi bisa dibuka lagi walau koneksi putus.
    Jadwal dari blog (lintas domain) TIDAK disimpan, jadi selalu terbaru. */
-const CACHE = 'excreationsstream-v20';
+const CACHE = 'excreationsstream-v21';
 const SHELL = ['./','index.html','style.css','data.js','logos.js','app.js','match.js','onboarding.js','manifest.webmanifest','icon-192.png','icon-512.png','maskable-512.png','icon-96.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
