@@ -3,6 +3,9 @@
    Live: jam berjalan tiap detik (mm:ss), skor & kejadian diperbarui tiap 10 detik, gol memberi kilatan pada skor. */
 let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
 
+/* slug liga untuk sumber cadangan: dari laga itu sendiri, atau dicari lewat nama liga di FEEDS */
+function leagueOf(x){ if(x.p) return x.p; try{ const f = FEEDS.find(v=>v[0]===x.s && v[1]===x.l); return f ? f[3] : ''; }catch(e){ return ''; } }
+
 function stopMatchPoll(){ clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
 
 /* Jam pertandingan berjalan di browser (mm:ss), disinkronkan dengan waktu server */
@@ -67,7 +70,7 @@ function startMatchPoll(x){
   const go = async () => {
     clearTimeout(matchTimer);
     const p = x.t.split(' vs ');
-    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}&p=${encodeURIComponent(x.p||'')}${id?'&id='+encodeURIComponent(id):''}`;
+    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}&p=${encodeURIComponent(leagueOf(x))}${id?'&id='+encodeURIComponent(id):''}`;
     let d = null, err = '';
     const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
     try{
