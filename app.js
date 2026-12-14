@@ -457,21 +457,22 @@ function toRow(e,[s,l,r,p,dur]){
     t: team ? h.team.displayName+' vs '+a.team.displayName : e.name, at:Date.parse(e.date), d:dur*36e5, tba:false, u:'', p,
     st:(e.status&&e.status.type&&e.status.type.state)||''};
 }
-/* Sumber jadwal cadangan (server /api/schedule, bukan ESPN). Mengisi store liga bila ESPN tidak punya jadwalnya. */
-async function loadExtra(feed,store){
+/* Jadwal lewat server (/api/schedule): ESPN per hari + TheSportsDB. Mengisi store liga; mengembalikan jumlah laga. */
+async function loadExtra(feed,store,full){
   const [s,l,r,p,dur] = feed;
   if(s!=='bola' && s!=='basket') return 0;
-  const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
+  const c = new AbortController(), to = setTimeout(()=>c.abort(),25000);
   try{
-    const res = await fetch('/api/schedule?p='+encodeURIComponent(p),{signal:c.signal});
-    if(!res.ok){ FEED_ERR[l+'#x'] = 'HTTP '+res.status; return 0; }
-    const j = await res.json();
+    const res = await fetch('/api/schedule?p='+encodeURIComponent(p)+'&days='+(full?45:21)+'&fwd='+(full?300:60),{signal:c.signal});
+    if(!res.ok){ let m='HTTP '+res.status; try{ const j=await res.json(); if(j&&j.error) m=j.error; }catch(e){} FEED_ERR[l+'#x']=m; return 0; }
+    const j = await res.json(), keep = new Set();
     (j.events||[]).forEach(e=>{
       if(!e.at || e.st==='post') return;
-      const key = 'x:'+e.id, old = store.get(key);
+      const key = 'x:'+e.id, old = store.get(key); keep.add(key);
       const row = {g1:e.g1||'',g2:e.g2||'',s,l,r,t:e.t,at:e.at,d:dur*36e5,tba:false,u:'',p,st:e.st||''};
       row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
     });
+    [...store.keys()].forEach(k=>{ if(String(k).startsWith('x:') && !keep.has(k)) store.delete(k); });
     return store.size;
   }catch(e){ FEED_ERR[l+'#x'] = e && e.name==='AbortError' ? 'timeout' : 'tidak terhubung'; return 0; }
   finally{ clearTimeout(to); }
@@ -480,17 +481,21 @@ async function loadExtra(feed,store){
 async function loadFeed(feed,full){
   const [s,l,r,p] = feed;
   if(!FEED_STATE[l]) FEED_STATE[l]='loading';
-  const lists = await pool(chunksOf(p,-1,full?HORIZON:21).map(([a,b])=>()=>fetchRange(p,a,b)),4);
-  const espnOk = lists.some(x=>x!==null);
   const store = FEED_STORE[l] || (FEED_STORE[l]=new Map());
-  lists.forEach(ev=>(ev||[]).forEach(e=>{
-    const key = e.id || (e.date+'|'+e.name), row = toRow(e,feed);
-    if(!row.at || row.st==='post'){ store.delete(key); return; }
-    const old = store.get(key); row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
-  }));
-  // ESPN kosong / gagal untuk liga ini (mis. Super League Indonesia): pakai sumber cadangan /api/schedule
-  if(!store.size) await loadExtra(feed,store);
-  if(!espnOk && !store.size){ FEED_ERR[l]=FEED_ERR[p]; if(FEED_STATE[l]==='loading') FEED_STATE[l]='fail'; return false; }
+  // 1) Jalur utama bola/basket: server /api/schedule (ESPN per hari + TheSportsDB), tanpa rentang tanggal
+  const srv = await loadExtra(feed,store,full);
+  let espnOk = srv>0;
+  // 2) Cara lama (rentang tanggal langsung ke ESPN) hanya kalau jalur server tidak memberi data
+  if(!srv){
+    const lists = await pool(chunksOf(p,-1,full?HORIZON:21).map(([a,b])=>()=>fetchRange(p,a,b)),4);
+    espnOk = lists.some(x=>x!==null);
+    lists.forEach(ev=>(ev||[]).forEach(e=>{
+      const key = e.id || (e.date+'|'+e.name), row = toRow(e,feed);
+      if(!row.at || row.st==='post'){ store.delete(key); return; }
+      const old = store.get(key); row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
+    }));
+  }
+  if(!espnOk && !store.size){ FEED_ERR[l]=FEED_ERR[p]||FEED_ERR[l+'#x']; if(FEED_STATE[l]==='loading') FEED_STATE[l]='fail'; return false; }
   if(store.size) delete FEED_ERR[l];
   // Jangan buang jadwal cadangan hanya karena feed mengembalikan sebagian laga.
   const fallback = MATCHES.filter(x=>x.s===s && x.l===l && !x.eid);
