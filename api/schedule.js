@@ -1,5 +1,5 @@
 // Jadwal per liga lewat SERVER (tanpa CORS/blokir browser). Dipanggil app.js: /api/schedule?p=soccer/idn.1&days=21&fwd=60
-// Sumber (digabung, duplikat dibuang): (0) situs resmi I.League untuk Super League Indonesia, (1) ESPN per HARI + rentang musim, (2) SofaScore per HARI (paling lengkap untuk liga Indonesia dll.),
+// Sumber (digabung, duplikat dibuang): (0) situs resmi I.League untuk Super League Indonesia, (0b) API-Football (jika APIFOOTBALL_KEY diisi), (1) ESPN per HARI + rentang musim, (2) SofaScore per HARI (paling lengkap untuk liga Indonesia dll.),
 // (3) TheSportsDB (jadwal jauh ke depan + cadangan).
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
 const TSDB = 'https://www.thesportsdb.com/api/v1/json/3';
@@ -86,6 +86,45 @@ async function ileague(p, fwd) {
   for (const r of Object.keys(pages)) for (const e of ilParse(pages[r], logos)) { if (seen.has(e.id)) continue; seen.add(e.id); all.push(e); }
   const out = all.filter(e => e.at >= now - 3 * 36e5 && e.at <= now + fwd * 864e5).map(e => { const { hk, ak, ...v } = e; return Object.assign(v, { g1: logos[hk] || '', g2: logos[ak] || '' }); });
   return { out, errs, ok: true };
+}
+
+/* ---- API-Football (api-sports.io): jadwal SELURUH musim dalam satu permintaan per liga. Aktif hanya kalau env APIFOOTBALL_KEY diisi ---- */
+const AF = 'https://v3.football.api-sports.io';
+const AFID = { 'soccer/idn.1': 274, 'soccer/eng.1': 39, 'soccer/esp.1': 140, 'soccer/ita.1': 135, 'soccer/ger.1': 78, 'soccer/fra.1': 61,
+  'soccer/uefa.champions': 2, 'soccer/uefa.europa': 3, 'soccer/uefa.europa.conf': 848, 'soccer/usa.1': 253, 'soccer/sau.1': 307, 'soccer/ned.1': 88,
+  'soccer/por.1': 94, 'soccer/tur.1': 203, 'soccer/eng.2': 40, 'soccer/bra.1': 71, 'soccer/arg.1': 128, 'soccer/mex.1': 262, 'soccer/jpn.1': 98, 'soccer/aus.1': 188 };
+const AFCAL = new Set([253, 71, 128, 98, 262]);        // liga dengan musim per tahun kalender
+const AFLIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT']), AFPRE = new Set(['NS']);
+const afMemo = new Map();                                // 'liga|musim' -> { at, p } (cache 15 menit supaya kuota hemat)
+function afGet(key, id, season) {
+  const k = id + '|' + season, hit = afMemo.get(k), now = Date.now();
+  if (hit && now - hit.at < 15 * 60000) return hit.p;
+  const p = fetch(`${AF}/fixtures?league=${id}&season=${season}`, { headers: { 'x-apisports-key': key }, signal: AbortSignal.timeout(12000) })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  afMemo.set(k, { at: now, p }); p.catch(() => afMemo.delete(k));
+  return p;
+}
+async function apiFootball(p, fwd) {
+  const id = AFID[p]; if (!id) return { out: [], errs: [], ok: false, off: true };
+  const key = process.env.APIFOOTBALL_KEY; if (!key) return { out: [], errs: ['APIFOOTBALL_KEY belum diisi'], ok: false, off: true };
+  const now = Date.now(), d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth();
+  const seasons = AFCAL.has(id) ? [...new Set([y, m >= 9 ? y + 1 : y])] : [m >= 6 ? y : y - 1];
+  const rs = await Promise.allSettled(seasons.map(sn => afGet(key, id, sn)));
+  const errs = [], out = [], seen = new Set(); let ok = false;
+  for (const r of rs) {
+    if (r.status !== 'fulfilled') { errs.push(r.reason.message); continue; }
+    const e = r.value.errors, msg = Array.isArray(e) ? e.join('; ') : e && typeof e === 'object' ? Object.values(e).join('; ') : '';
+    if (msg) { errs.push(msg); continue; }
+    ok = true;
+    for (const f of (r.value.response || [])) {
+      const fx = f.fixture || {}, sh = (fx.status || {}).short || ''; if (!fx.id || seen.has(fx.id)) continue;
+      if (!AFPRE.has(sh) && !AFLIVE.has(sh)) continue;                       // selesai / ditunda / batal / jam belum pasti: lewati
+      const at = (fx.timestamp || 0) * 1000; if (!at || at > now + fwd * 864e5 || at < now - 4 * 36e5) continue;
+      const tm = f.teams || {}; if (!tm.home || !tm.away) continue; seen.add(fx.id);
+      out.push({ id: 'a' + fx.id, t: tm.home.name + ' vs ' + tm.away.name, at, st: AFLIVE.has(sh) ? 'in' : 'pre', g1: tm.home.logo || '', g2: tm.away.logo || '', r: '' });
+    }
+  }
+  return { out, errs, ok };
 }
 
 /* ---- SofaScore: semua laga sehari penuh, disaring per liga. Satu permintaan per hari dipakai bersama semua liga (cache 5 menit) ---- */
@@ -227,15 +266,16 @@ module.exports = async (req, res) => {
     const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
     const p = String(q.p || ''); if (!/^(soccer|basketball)\/[a-z0-9.\-]+$/.test(p)) { res.status(400).json({ error: 'liga tidak valid' }); return; }
     const days = Math.min(Math.max(+q.days || 21, 3), 45), fwd = Math.min(Math.max(+q.fwd || 60, days), 400);
-    const [il, es, ss, ts] = await Promise.all([ileague(p, fwd), espnDays(p, days, fwd), sofa(p, days, fwd > 100), tsdb(p, fwd)]);
+    const [il, af, es, ss, ts] = await Promise.all([ileague(p, fwd), apiFootball(p, fwd), espnDays(p, days, fwd), sofa(p, days, fwd > 100), tsdb(p, fwd)]);
     const events = il.out.slice();
+    af.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     es.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     ss.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     ts.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
-    if (!events.length && !il.ok && !es.ok && !ss.ok && !ts.ok) { res.status(502).json({ error: 'semua sumber gagal (ILeague: ' + (il.errs[0] || '-') + '; ESPN: ' + (es.errs[0] || '-') + '; SofaScore: ' + (ss.errs[0] || '-') + '; TheSportsDB: ' + (ts.errs[0] || 'liga belum didukung') + ')' }); return; }
+    if (!events.length && !il.ok && !af.ok && !es.ok && !ss.ok && !ts.ok) { res.status(502).json({ error: 'semua sumber gagal (ILeague: ' + (il.errs[0] || '-') + '; API-Football: ' + (af.errs[0] || '-') + '; ESPN: ' + (es.errs[0] || '-') + '; SofaScore: ' + (ss.errs[0] || '-') + '; TheSportsDB: ' + (ts.errs[0] || 'liga belum didukung') + ')' }); return; }
     events.sort((a, b) => a.at - b.at);
     res.setHeader('Cache-Control', fwd > 100 ? 's-maxage=900, stale-while-revalidate=1800' : 's-maxage=120, stale-while-revalidate=300');
-    res.status(200).json({ source: [il.out.length && 'ileague', es.out.length && 'espn', ss.out.length && 'sofascore', ts.out.length && 'thesportsdb'].filter(Boolean).join('+'), ileague: il.out.length, ileagueErr: il.errs[0] || '', espn: es.out.length, sofascore: ss.out.length, tsdb: ts.out.length, espnErr: es.errs[0] || '', events });
+    res.status(200).json({ source: [il.out.length && 'ileague', af.out.length && 'api-football', es.out.length && 'espn', ss.out.length && 'sofascore', ts.out.length && 'thesportsdb'].filter(Boolean).join('+'), ileague: il.out.length, ileagueErr: il.errs[0] || '', apifootball: af.out.length, apifootballErr: af.off && !af.errs[0] ? '' : (af.errs[0] || ''), espn: es.out.length, sofascore: ss.out.length, tsdb: ts.out.length, espnErr: es.errs[0] || '', events });
   } catch (e) {
     res.status(502).json({ error: 'gagal (' + (e && e.message || '-') + ')' });
   }
