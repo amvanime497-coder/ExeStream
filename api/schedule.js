@@ -75,7 +75,7 @@ function ssDay(sport, iso) {
 const ssState = e => { const t = String(((e.status || {}).type) || '').toLowerCase();
   if (/finish|cancel|postpon|abandon|interrupt|walkover|retire/.test(t)) return 'post';
   return t === 'inprogress' ? 'in' : 'pre'; };
-async function sofa(p, days) {
+async function sofa(p, days, full) {
   const rule = SSRULE[p]; if (!rule) return { out: [], errs: [], ok: false };
   const sport = /^basketball/.test(p) ? 'basketball' : 'football';
   const now = Date.now(), n = Math.min(days, 21), ds = [];
@@ -97,7 +97,38 @@ async function sofa(p, days) {
       out.push({ id: 's' + e.id, t: e.homeTeam.name + ' vs ' + e.awayTeam.name, at, st, g1: img(e.homeTeam), g2: img(e.awayTeam), r: '' });
     }
   }
-  return { out, errs: rs.filter(r => r.status === 'rejected').map(r => r.reason.message), ok: rs.some(r => r.status === 'fulfilled') };
+  const errs = rs.filter(r => r.status === 'rejected').map(r => r.reason.message);
+  let ok = rs.some(r => r.status === 'fulfilled');
+  /* Musim penuh: ambil semua laga mendatang kompetisi itu sampai akhir musim (id kompetisi dari hasil pindai harian + daftar bawaan) */
+  if (full) {
+    const tids = new Set(rule.ids || []);
+    for (const r of rs) if (r.status === 'fulfilled') for (const e of ((r.value || {}).events || [])) {
+      const tn = e.tournament || {}, ut = tn.uniqueTournament || {};
+      if (ut.id && ((rule.name && rule.name.test(ut.name || tn.name || '') && (!rule.cat || rule.cat.test((tn.category || {}).name || ''))) || (rule.ids || []).includes(ut.id))) tids.add(ut.id);
+    }
+    await Promise.all([...tids].map(async tid => {
+      try {
+        const se = await ssGet(`/unique-tournament/${tid}/seasons`);
+        const sid = ((se.seasons || [])[0] || {}).id; if (!sid) return;
+        const pages = await Promise.allSettled(Array.from({ length: 16 }, (_, i) => ssGet(`/unique-tournament/${tid}/season/${sid}/events/next/${i}`)));
+        ok = true;
+        for (const pg of pages) {
+          if (pg.status !== 'fulfilled') { errs.push(pg.reason.message); continue; }
+          for (const e of (pg.value.events || [])) {
+            if (!e || seen.has(e.id) || !e.homeTeam || !e.awayTeam) continue;
+            const tn = e.tournament || {}, ut = tn.uniqueTournament || {};
+            if (ut.id !== tid) continue;
+            const at = (e.startTimestamp || 0) * 1000; if (!at) continue;
+            const st = ssState(e); if (st === 'post') continue;
+            seen.add(e.id);
+            const img = t => t && t.id ? `https://api.sofascore.app/api/v1/team/${t.id}/image` : '';
+            out.push({ id: 's' + e.id, t: e.homeTeam.name + ' vs ' + e.awayTeam.name, at, st, g1: img(e.homeTeam), g2: img(e.awayTeam), r: '' });
+          }
+        }
+      } catch (e) { errs.push(e.message); }
+    }));
+  }
+  return { out, errs, ok };
 }
 
 /* ---- TheSportsDB ---- */
@@ -121,8 +152,14 @@ async function tsdb(p, fwd) {
   const rounds = all.filter(e => whenOf(e) >= now - 4 * 36e5 && +e.intRound > 0).map(e => +e.intRound);
   if (rounds.length) {
     const r0 = Math.min(...rounds), seasonName = (all.find(e => e.strSeason) || {}).strSeason || season;
-    const more = await Promise.allSettled([r0, r0 + 1, r0 + 2].map(r => getJ(`${TSDB}/eventsround.php?id=${id}&r=${r}&s=${encodeURIComponent(seasonName)}`)));
-    more.forEach(r => { if (r.status === 'fulfilled') (r.value.events || []).forEach(e => e && all.push(e)); });
+    const full = fwd > 100, last = full ? r0 + 44 : r0 + 2;     // musim penuh: sampai ronde terakhir (berhenti saat ronde kosong)
+    for (let r = r0; r <= last; r += 6) {
+      const batch = []; for (let k = r; k < r + 6 && k <= last; k++) batch.push(k);
+      const more = await Promise.allSettled(batch.map(k => getJ(`${TSDB}/eventsround.php?id=${id}&r=${k}&s=${encodeURIComponent(seasonName)}`)));
+      let got = 0;
+      more.forEach(x => { if (x.status === 'fulfilled') (x.value.events || []).forEach(e => { if (e) { all.push(e); got++; } }); });
+      if (!got) break;
+    }
   }
   const out = [], seen = new Set();
   for (const e of all) {
@@ -141,13 +178,13 @@ module.exports = async (req, res) => {
     const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
     const p = String(q.p || ''); if (!/^(soccer|basketball)\/[a-z0-9.\-]+$/.test(p)) { res.status(400).json({ error: 'liga tidak valid' }); return; }
     const days = Math.min(Math.max(+q.days || 21, 3), 45), fwd = Math.min(Math.max(+q.fwd || 60, days), 400);
-    const [es, ss, ts] = await Promise.all([espnDays(p, days), sofa(p, days), tsdb(p, fwd)]);
+    const [es, ss, ts] = await Promise.all([espnDays(p, days), sofa(p, days, fwd > 100), tsdb(p, fwd)]);
     const events = es.out.slice();
     ss.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     ts.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     if (!events.length && !es.ok && !ss.ok && !ts.ok) { res.status(502).json({ error: 'semua sumber gagal (ESPN: ' + (es.errs[0] || '-') + '; SofaScore: ' + (ss.errs[0] || '-') + '; TheSportsDB: ' + (ts.errs[0] || 'liga belum didukung') + ')' }); return; }
     events.sort((a, b) => a.at - b.at);
-    res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', fwd > 100 ? 's-maxage=900, stale-while-revalidate=1800' : 's-maxage=120, stale-while-revalidate=300');
     res.status(200).json({ source: [es.out.length && 'espn', ss.out.length && 'sofascore', ts.out.length && 'thesportsdb'].filter(Boolean).join('+'), espn: es.out.length, sofascore: ss.out.length, tsdb: ts.out.length, espnErr: es.errs[0] || '', events });
   } catch (e) {
     res.status(502).json({ error: 'gagal (' + (e && e.message || '-') + ')' });
