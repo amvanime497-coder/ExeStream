@@ -288,7 +288,8 @@ function pageProfile(){
 
 /* ===== Router ===== */
 function render(keep){
-  const mm = location.hash.match(/^#match\/([\w.-]+)$/);
+  const mm = location.hash.match(/^#match\/(.+)$/);
+  if(mm){ try{ mm[1] = decodeURIComponent(mm[1]); }catch(e){} }
   if(!mm) stopMatchPoll();
   if(mm){
     if(keep && $('#mwrap')) return;              // halaman detail memperbarui dirinya sendiri
@@ -341,9 +342,9 @@ $('#app').addEventListener('change',e=>{
     if(f.l!=='Semua' && f.d==='all') loadFullLeague(f.l);
   }
 });
-$('#app').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const mt=e.target.closest && e.target.closest('.match[data-mid]'); if(mt && e.target===mt) location.hash='#match/'+mt.dataset.mid; } });
+$('#app').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const mt=e.target.closest && e.target.closest('.match[data-mid]'); if(mt && e.target===mt) location.hash='#match/'+encodeURIComponent(mt.dataset.mid); } });
 $('#app').addEventListener('click',e=>{
-  const mt = e.target.closest('.match[data-mid]'); if(mt){ location.hash = '#match/'+mt.dataset.mid; return; }   // semua laga bola/basket: buka detail dulu (Tonton ada di bawahnya)
+  const mt = e.target.closest('.match[data-mid]'); if(mt){ location.hash = '#match/'+encodeURIComponent(mt.dataset.mid); return; }   // semua laga bola/basket: buka detail dulu (Tonton ada di bawahnya)
   const w = e.target.closest('.watch'); if(w) return openPlayer(+w.dataset.id);
   const c = e.target.closest('.chip');
   if(c){
@@ -468,11 +469,11 @@ async function loadExtra(feed,store,full){
     const j = await res.json(), keep = new Set();
     (j.events||[]).forEach(e=>{
       if(!e.at || e.st==='post') return;
-      const key = 'x:'+e.id, old = store.get(key); keep.add(key);
+      const key = 'x_'+e.id, old = store.get(key); keep.add(key);
       const row = {g1:e.g1||'',g2:e.g2||'',s,l,r,t:e.t,at:e.at,d:dur*36e5,tba:false,u:'',p,st:e.st||''};
       row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
     });
-    [...store.keys()].forEach(k=>{ if(String(k).startsWith('x:') && !keep.has(k)) store.delete(k); });
+    [...store.keys()].forEach(k=>{ if(String(k).startsWith('x_') && !keep.has(k)) store.delete(k); });
     return store.size;
   }catch(e){ FEED_ERR[l+'#x'] = e && e.name==='AbortError' ? 'timeout' : 'tidak terhubung'; return 0; }
   finally{ clearTimeout(to); }
@@ -500,6 +501,10 @@ async function loadFeed(feed,full){
   // Jangan buang jadwal cadangan hanya karena feed mengembalikan sebagian laga.
   const fallback = MATCHES.filter(x=>x.s===s && x.l===l && !x.eid);
   const liveRows = [...store.values()];
+  { const keepRows=[]; liveRows.forEach(x=>{ const dup = keepRows.some(y=>{ if(Math.abs(y.at-x.at)>36e5*30) return false; const pa=y.t.split(' vs '), pb=x.t.split(' vs ');
+        return pa.length===2 && pb.length===2 && ((sameTeam(pa[0],pb[0])&&sameTeam(pa[1],pb[1])) || (sameTeam(pa[0],pb[1])&&sameTeam(pa[1],pb[0]))); });
+      if(dup) store.delete(x.eid); else keepRows.push(x); });
+    liveRows.length = 0; keepRows.forEach(x=>liveRows.push(x)); }
   const sameFixture = (a,b) => {
     if(!a || !b || !a.t || !b.t || Math.abs(a.at-b.at)>36e5*30) return false;
     const pa=a.t.split(' vs '), pb=b.t.split(' vs ');
