@@ -1,128 +1,108 @@
-/* Halaman detail laga: skor langsung + menit + susunan pemain + tombol Tonton.
-   Data dari /api/match (server sendiri, sumber SofaScore) — TIDAK memakai ESPN.
-   Live: jam berjalan tiap detik (mm:ss), skor & kejadian diperbarui tiap 10 detik, gol memberi kilatan pada skor. */
-let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
+// Data detail laga (skor, menit, susunan pemain, kejadian) TANPA ESPN.
+// Sumber: SofaScore (data yang sama dengan kartu skor "Google"). Dipanggil browser: /api/match?s=bola&home=..&away=..&at=<ms>[&id=..]
+// Berjalan di sisi server (Vercel) supaya tidak kena CORS / pemblokiran browser.
+const SS = 'https://api.sofascore.com/api/v1';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const SPORT = { bola: 'football', basket: 'basketball' };
 
-function stopMatchPoll(){ clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
-
-/* Jam pertandingan berjalan di browser (mm:ss), disinkronkan dengan waktu server */
-function liveClock(d){
-  const c = d.clock || {};
-  if(d.state!=='in' || !c.start || (c.code!==6 && c.code!==7)) return d.minute || d.detail || 'Berlangsung';
-  const sec = Math.max(0, (Date.now()+matchSkew)/1000 - c.start) + (c.code===7 ? 2700 : 0);
-  const m = Math.floor(sec/60), s = Math.floor(sec%60);
-  if(c.code===6 && m>=45) return "45+'";
-  if(c.code===7 && m>=90) return "90+'";
-  return m+':'+String(s).padStart(2,'0');
+async function ss(path) {
+  const r = await fetch(SS + path, {
+    headers: { 'user-agent': UA, accept: 'application/json', 'accept-language': 'en-US,en;q=0.9', origin: 'https://www.sofascore.com', referer: 'https://www.sofascore.com/' },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
 }
-function tickClock(){ const el = $('#mhead .mmin.on'); if(el && matchLast) el.textContent = liveClock(matchLast); }
 
-function pageMatch(x){
-  if(!x){
-    return `<a class="mback" href="#bola">← Kembali</a>
-      <div class="empty">Memuat data pertandingan… Kalau tidak muncul, laga ini mungkin sudah selesai.</div>`;
+/* ---------- Cocokkan nama tim ---------- */
+const STOP = /\b(fc|cf|afc|sc|ac|as|ss|ssc|us|rc|cd|ud|sv|fk|the|club|de|calcio)\b/g;
+const ALIAS = { manutd: 'manchesterunited', manunited: 'manchesterunited', mancity: 'manchestercity', spurs: 'tottenham', tottenhamhotspur: 'tottenham',
+  wolves: 'wolverhampton', wolverhamptonwanderers: 'wolverhampton', psg: 'parissaintgermain', intermilan: 'inter', internazionale: 'inter',
+  atletico: 'atleticomadrid', atleticodemadrid: 'atleticomadrid', newcastleunited: 'newcastle', westhamunited: 'westham', brightonandhovealbion: 'brighton',
+  leedsunited: 'leeds', bayernmunich: 'bayernmunchen', bayernmunchen: 'bayernmunchen', borussiadortmund: 'dortmund', bvb: 'dortmund' };
+const norm = s => { const n = (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(STOP, ' ').replace(/[^a-z0-9]/g, ''); return ALIAS[n] || n; };
+const same = (a, b) => !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a))));
+const teamHit = (tm, n) => !!tm && [tm.name, tm.shortName, tm.nameCode && tm.nameCode.length > 3 ? tm.nameCode : '', (tm.slug || '').replace(/-/g, '')].some(v => same(norm(v), n));
+
+function pick(events, h, a, at) {
+  let best = null, bs = 0, bd = 1e18;
+  for (const e of events) {
+    const dt = Math.abs((e.startTimestamp || 0) * 1000 - at);
+    const hh = teamHit(e.homeTeam, h) || teamHit(e.awayTeam, h), aa = teamHit(e.homeTeam, a) || teamHit(e.awayTeam, a);
+    const score = (hh && aa) ? 3 : ((hh || aa) && dt < 36e5) ? 2 : 0;
+    if (score > bs || (score === bs && score > 0 && dt < bd)) { best = e; bs = score; bd = dt; }
   }
-  const p = x.t.split(' vs ');
-  return `<div id="mwrap">
-    <a class="mback" href="#${esc(x.s)}">← Kembali</a>
-    <div id="mhead">${mHead(x,null)}</div>
-    <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
-    <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
-  </div>`;
+  return bs >= 2 ? best : null;
 }
 
-/* ---------- Kepala: logo, skor, menit (gaya kartu skor Google) ---------- */
-function mHead(x,d){
-  const p = x.t.split(' vs ');
-  const side = (i,n) => {
-    const cp = d && d.teams[i], logo = (cp && cp.logo) || (i===0?x.g1:x.g2) || logoFor(n);
-    const name = (cp && cp.name) || n;
-    return `<div class="mteam">${logo ? `<img src="${esc(logo)}" alt="${esc(initials(name))}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;ini&quot;>${esc(initials(name))}</span>'">` : `<span class="ini">${esc(initials(name))}</span>`}<b>${esc(name)}</b></div>`;
-  };
-  const live = d ? d.state==='in' : isLive(x);
-  const has = d && d.teams[0].score!=='' && d.teams[1].score!=='';
-  const sc = has ? `${esc(d.teams[0].score)} <i>–</i> ${esc(d.teams[1].score)}` : 'vs';
-  let st = '';
-  if(d){ st = d.state==='post' ? 'Selesai' : d.state==='pre' ? fmtDay(x.at)+' · '+fmtTime(x.at) : liveClock(d); }
-  else st = isLive(x) ? 'LIVE' : x.tba ? fmtDay(x.at) : fmtDay(x.at)+' · '+fmtTime(x.at);
-  return `<div class="mscore">
-    <div class="muted small mleague">${esc([x.l,x.r].filter(Boolean).join(' · '))}</div>
-    <div class="mrow">${side(0,p[0]||'')}
-      <div class="mmid"><div class="mnum">${sc}</div><div class="mmin${live?' on':''}">${esc(st)}</div></div>
-      ${side(1,p[1]||'')}</div>
-    ${live?'<div class="mstat"><span class="badge">LIVE</span></div>':''}
-  </div>`;
+/* ---------- Ubah ke bentuk sederhana ---------- */
+function minuteOf(e) {
+  const st = e.status || {}, t = e.time || {};
+  if (st.type !== 'inprogress') return '';
+  if (st.code === 31) return 'Turun minum';
+  if (st.code === 6 || st.code === 7) {
+    const start = t.currentPeriodStartTimestamp;
+    if (!start) return st.description || '';
+    const m = Math.floor((Date.now() / 1000 - start) / 60) + 1 + (st.code === 7 ? 45 : 0);
+    if (st.code === 6 && m > 45) return "45+'";
+    if (st.code === 7 && m > 90) return "90+'";
+    return m + "'";
+  }
+  return st.description || 'Berlangsung';
+}
+const stateOf = e => { const t = (e.status || {}).type; return t === 'inprogress' ? 'in' : t === 'finished' ? 'post' : t === 'notstarted' ? 'pre' : t || ''; };
+const logo = tm => tm && tm.id ? `https://api.sofascore.app/api/v1/team/${tm.id}/image` : '';
+const scoreOf = s => (s && s.current != null) ? String(s.current) : '';
+
+function lineup(L) {
+  if (!L || !Array.isArray(L.players) || !L.players.length) return null;
+  const players = L.players.map(o => ({ starter: !o.substitute, no: String(o.jerseyNumber != null ? o.jerseyNumber : (o.player || {}).jerseyNumber != null ? (o.player || {}).jerseyNumber : ''),
+    name: (o.player || {}).name || (o.player || {}).shortName || '', pos: o.position || (o.player || {}).position || '', cap: !!o.captain })).filter(o => o.name);
+  return players.length ? { formation: L.formation || '', players } : null;
+}
+function events(list) {
+  const out = [];
+  for (const i of list || []) {
+    const min = i.time != null ? (i.time + (i.addedTime ? '+' + i.addedTime : '')) + "'" : '';
+    const side = i.isHome ? 0 : 1;
+    if (i.incidentType === 'goal') out.push({ min, kind: 'goal', side, txt: ((i.player || {}).name || '') + (i.incidentClass === 'ownGoal' ? ' (bunuh diri)' : i.incidentClass === 'penalty' ? ' (penalti)' : ''), t: i.time || 0 });
+    else if (i.incidentType === 'card') out.push({ min, kind: /red|yellowRed/i.test(i.incidentClass || '') ? 'red' : 'yellow', side, txt: (i.player || {}).name || '', t: i.time || 0 });
+    else if (i.incidentType === 'substitution') out.push({ min, kind: 'sub', side, txt: `${(i.playerIn || {}).name || ''} ↔ ${(i.playerOut || {}).name || ''}`, t: i.time || 0 });
+  }
+  return out.sort((x, y) => x.t - y.t);
 }
 
-function failBox(msg){
-  return `<div class="empty">${esc(msg)}<br><button class="btn2" id="mretry" style="margin-top:10px">Coba lagi</button></div>`;
-}
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  try {
+    const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+    const sport = SPORT[q.s]; if (!sport) { res.status(400).json({ error: 'olahraga tidak didukung' }); return; }
+    const home = norm(q.home), away = norm(q.away), at = +q.at || Date.now();
+    let id = String(q.id || '').replace(/\D/g, ''), ev = null;
 
-/* ---------- Ambil data dari /api/match ---------- */
-function startMatchPoll(x){
-  stopMatchPoll();
-  const tok = matchToken;
-  const show = html => { if(tok===matchToken && $('#mbody') && !$('#mbody').dataset.ok) $('#mbody').innerHTML = html; };
-  let id = x.sid || '';
-  const go = async () => {
-    clearTimeout(matchTimer);
-    const p = x.t.split(' vs ');
-    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}${id?'&id='+id:''}`;
-    let d = null, err = '';
-    const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
-    try{
-      const r = await fetch(url,{signal:c.signal});
-      const j = await r.json().catch(()=>null);
-      if(r.ok && j && j.teams) d = j; else err = (j && j.error) || ('HTTP '+r.status);
-    }catch(e){ err = e && e.name==='AbortError' ? 'timeout (server lambat)' : 'tidak bisa terhubung ke server'; }
-    clearTimeout(to);
-    if(tok!==matchToken || !$('#mwrap')) return;
-    if(!d){
-      show(failBox('Data belum bisa dimuat: '+err+'. Akan dicoba lagi otomatis.'));
-      matchTimer = setTimeout(go, 15000); return;
+    if (id) { ev = (await ss('/event/' + id)).event; }
+    else {
+      const day = d => new Date(at + d * 864e5).toISOString().slice(0, 10);
+      const rs = await Promise.allSettled([0, -1, 1].map(d => ss(`/sport/${sport}/scheduled-events/${day(d)}`)));
+      if (rs.every(r => r.status === 'rejected')) throw rs[0].reason;
+      ev = pick(rs.flatMap(r => r.status === 'fulfilled' ? (r.value.events || []) : []), home, away, at);
+      if (!ev) { res.status(404).json({ error: 'laga belum ditemukan di sumber data' }); return; }
+      id = String(ev.id);
     }
-    id = x.sid = d.id;
-    if(d.now) matchSkew = d.now - Date.now();
-    const prev = matchLast; matchLast = d;
-    $('#mhead').innerHTML = mHead(x,d);
-    if(prev && (prev.teams[0].score!==d.teams[0].score || prev.teams[1].score!==d.teams[1].score)){ const n=$('#mhead .mnum'); if(n){ n.classList.add('flash'); } }
-    if(d.state==='in'){ clearInterval(matchTick); matchTick = setInterval(tickClock,1000); } else clearInterval(matchTick);
-    $('#mbody').dataset.ok = '1';
-    $('#mbody').innerHTML = mBody(d);
-    if(d.state!=='post') matchTimer = setTimeout(go, d.state==='in' ? 10000 : 60000);
-  };
-  matchGo = go;
-  matchTimer = setTimeout(go,50);       // tunda: app.js belum selesai dimuat saat halaman dibuka langsung
-}
 
-/* ---------- Isi: kejadian + susunan pemain ---------- */
-const lastName = n => { const t=(n||'').trim().split(/\s+/); return t.length>1 && t[t.length-1].length>2 ? t[t.length-1] : (n||''); };
-
-function pitch(L){
-  const st = L.players.filter(o=>o.starter), rows = (L.formation||'').split('-').map(Number).filter(Boolean);
-  if(st.length!==11 || rows.reduce((a,b)=>a+b,0)!==10) return '';
-  const lines = [[st[0]]]; let k = 1;
-  rows.forEach(n=>{ lines.push(st.slice(k,k+n)); k+=n; });
-  return `<div class="pitch">${lines.reverse().map(r=>`<div class="pl">${r.map(o=>
-    `<div class="pp"><span class="dot">${esc(o.no)}</span><span class="pn">${esc(lastName(o.name))}</span></div>`).join('')}</div>`).join('')}</div>`;
-}
-
-function mBody(d){
-  const ico = e => e.kind==='goal' ? '<span class="ic goal">GOL</span>' : e.kind==='sub' ? '<span class="ic sub">⇄</span>' : `<span class="ic ${e.kind}"></span>`;
-  const ev = d.events.length ? `<h2>Kejadian</h2><div class="mev">${d.events.slice().reverse().map(e=>
-    `<div class="ev ${e.side?'r':'l'}"><span class="min">${esc(e.min)}</span>${ico(e)}<span>${esc(e.txt)}</span></div>`).join('')}</div>` : '';
-  const col = i => {
-    const L = d.lineups[i], name = d.teams[i].name;
-    if(!L) return `<div class="mlu"><h3>${esc(name)}</h3><p class="muted small">Susunan pemain belum diumumkan.</p></div>`;
-    const st = L.players.filter(o=>o.starter), sub = L.players.filter(o=>!o.starter);
-    const li = o => `<li><span class="no">${esc(o.no)}</span><span class="nm">${esc(o.name)}${o.cap?' (C)':''}</span><span class="ps">${esc(o.pos)}</span></li>`;
-    return `<div class="mlu"><h3>${esc(name)}</h3>${L.formation?`<p class="muted small">Formasi ${esc(L.formation)}</p>`:''}
-      ${pitch(L)}
-      <ol>${st.map(li).join('')}</ol>
-      ${sub.length?`<details><summary>Cadangan (${sub.length})</summary><ol>${sub.map(li).join('')}</ol></details>`:''}</div>`;
-  };
-  const note = d.confirmed===false && (d.lineups[0]||d.lineups[1]) ? '<p class="muted small">Susunan pemain masih prediksi, belum resmi.</p>' : '';
-  return `${ev}<h2>Susunan pemain</h2>${note}<div class="mlus">${col(0)}${col(1)}</div>`;
-}
-
-document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
+    const [lu, inc] = sport === 'football'
+      ? await Promise.allSettled([ss(`/event/${id}/lineups`), ss(`/event/${id}/incidents`)])
+      : [{ status: 'rejected' }, { status: 'rejected' }];
+    const L = lu.status === 'fulfilled' ? lu.value : null;
+    res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=10');
+    res.status(200).json({
+      id, source: 'sofascore', now: Date.now(), clock: { code: (ev.status || {}).code || 0, start: (ev.time || {}).currentPeriodStartTimestamp || 0 }, state: stateOf(ev), minute: minuteOf(ev), detail: (ev.status || {}).description || '',
+      teams: [{ name: ev.homeTeam.name, score: scoreOf(ev.homeScore), logo: logo(ev.homeTeam) }, { name: ev.awayTeam.name, score: scoreOf(ev.awayScore), logo: logo(ev.awayTeam) }],
+      lineups: [L ? lineup(L.home) : null, L ? lineup(L.away) : null], confirmed: !!(L && L.confirmed),
+      events: inc.status === 'fulfilled' ? events(inc.value.incidents) : []
+    });
+  } catch (e) {
+    res.status(502).json({ error: 'sumber data tidak bisa dihubungi (' + (e && e.message || 'gagal') + ')' });
+  }
+};
