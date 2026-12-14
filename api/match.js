@@ -6,12 +6,18 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const SPORT = { bola: 'football', basket: 'basketball' };
 
 async function ss(path) {
-  const r = await fetch(SS + path, {
-    headers: { 'user-agent': UA, accept: 'application/json', 'accept-language': 'en-US,en;q=0.9', origin: 'https://www.sofascore.com', referer: 'https://www.sofascore.com/' },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  let err;
+  for (const base of [SS, 'https://api.sofascore.app/api/v1']) {
+    try {
+      const r = await fetch(base + path, {
+        headers: { 'user-agent': UA, accept: 'application/json', 'accept-language': 'en-US,en;q=0.9', origin: 'https://www.sofascore.com', referer: 'https://www.sofascore.com/' },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (r.ok) return r.json();
+      err = new Error('HTTP ' + r.status);
+    } catch (e) { err = e; }
+  }
+  throw err;
 }
 
 /* ---------- Cocokkan nama tim ---------- */
@@ -132,12 +138,17 @@ async function fromEspn(q) {
   const home = norm(q.home), away = norm(q.away), at = +q.at || Date.now(), ymd = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '');
   let id = /^es:/.test(q.id || '') ? q.id.slice(3) : '';
   if (!id) {
-    const sb = await es(`${q.p}/scoreboard?dates=${ymd(at - 864e5)}-${ymd(at + 864e5)}`);
-    const t = c => (c.team || {}), ev = (sb.events || []).find(e => { const cs = ((e.competitions || [])[0] || {}).competitors || [];
+    const day = d => ymd(at + d * 864e5), errs = [];
+    const rs = await Promise.allSettled([`${q.p}/scoreboard`].concat([0, -1, 1].map(d => `${q.p}/scoreboard?dates=${day(d)}`)).map(es));
+    rs.forEach(r => { if (r.status === 'rejected') errs.push(r.reason.message); });
+    const evs = rs.flatMap(r => r.status === 'fulfilled' ? (r.value.events || []) : []);
+    if (!evs.length && errs.length) throw new Error('scoreboard ' + errs[0] + ' [' + q.p + ']');
+    const t = c => (c.team || {}), ev = evs.find(e => { const cs = ((e.competitions || [])[0] || {}).competitors || [];
       return cs.some(c => same(norm(t(c).displayName), home) || same(norm(t(c).shortDisplayName), home)) && cs.some(c => same(norm(t(c).displayName), away) || same(norm(t(c).shortDisplayName), away)); });
-    if (!ev) throw new Error('laga tidak ditemukan'); id = String(ev.id);
+    if (!ev) throw new Error('laga tidak ditemukan di scoreboard [' + q.p + ']');
+    id = String(ev.id);
   }
-  const j = await es(`${q.p}/summary?event=${encodeURIComponent(id)}`);
+  let j; try { j = await es(`${q.p}/summary?event=${encodeURIComponent(id)}`); } catch (e) { throw new Error('summary ' + e.message + ' [' + q.p + ' #' + id + ']'); }
   const comp = ((j.header || {}).competitions || [])[0]; if (!comp) throw new Error('data kosong');
   const cs = comp.competitors || [], h = cs.find(c => c.homeAway === 'home') || cs[0], a = cs.find(c => c.homeAway === 'away') || cs[1];
   const tm = c => ({ id: String((c.team || {}).id || ''), name: (c.team || {}).displayName || '', score: c.score == null ? '' : String(c.score), logo: (c.team || {}).logo || (((c.team || {}).logos || [])[0] || {}).href || '' });
