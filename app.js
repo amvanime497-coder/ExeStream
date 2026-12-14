@@ -464,7 +464,7 @@ async function loadExtra(feed,store,full){
   if(s!=='bola' && s!=='basket') return 0;
   const c = new AbortController(), to = setTimeout(()=>c.abort(),25000);
   try{
-    const res = await fetch('/api/schedule?p='+encodeURIComponent(p)+'&days='+(full?45:21)+'&fwd='+(full?300:60),{signal:c.signal});
+    const res = await fetch('/api/schedule?p='+encodeURIComponent(p)+'&days='+(full?45:21)+'&fwd='+(full?400:60),{signal:c.signal});
     if(!res.ok){ let m='HTTP '+res.status; try{ const j=await res.json(); if(j&&j.error) m=j.error; }catch(e){} FEED_ERR[l+'#x']=m; return 0; }
     const j = await res.json(), keep = new Set();
     (j.events||[]).forEach(e=>{
