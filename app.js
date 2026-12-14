@@ -457,18 +457,41 @@ function toRow(e,[s,l,r,p,dur]){
     t: team ? h.team.displayName+' vs '+a.team.displayName : e.name, at:Date.parse(e.date), d:dur*36e5, tba:false, u:'', p,
     st:(e.status&&e.status.type&&e.status.type.state)||''};
 }
+/* Sumber jadwal cadangan (server /api/schedule, bukan ESPN). Mengisi store liga bila ESPN tidak punya jadwalnya. */
+async function loadExtra(feed,store){
+  const [s,l,r,p,dur] = feed;
+  if(s!=='bola' && s!=='basket') return 0;
+  const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
+  try{
+    const res = await fetch('/api/schedule?p='+encodeURIComponent(p),{signal:c.signal});
+    if(!res.ok){ FEED_ERR[l+'#x'] = 'HTTP '+res.status; return 0; }
+    const j = await res.json();
+    (j.events||[]).forEach(e=>{
+      if(!e.at || e.st==='post') return;
+      const key = 'x:'+e.id, old = store.get(key);
+      const row = {g1:e.g1||'',g2:e.g2||'',s,l,r,t:e.t,at:e.at,d:dur*36e5,tba:false,u:'',p,st:e.st||''};
+      row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
+    });
+    return store.size;
+  }catch(e){ FEED_ERR[l+'#x'] = e && e.name==='AbortError' ? 'timeout' : 'tidak terhubung'; return 0; }
+  finally{ clearTimeout(to); }
+}
 /* Semua kompetisi di FEEDS menggunakan loader yang sama; full=true meminta seluruh rentang HORIZON. */
 async function loadFeed(feed,full){
   const [s,l,r,p] = feed;
   if(!FEED_STATE[l]) FEED_STATE[l]='loading';
   const lists = await pool(chunksOf(p,-1,full?HORIZON:21).map(([a,b])=>()=>fetchRange(p,a,b)),4);
-  if(!lists.some(x=>x!==null)){ FEED_ERR[l]=FEED_ERR[p]; if(FEED_STATE[l]==='loading') FEED_STATE[l]='fail'; return false; }
+  const espnOk = lists.some(x=>x!==null);
   const store = FEED_STORE[l] || (FEED_STORE[l]=new Map());
   lists.forEach(ev=>(ev||[]).forEach(e=>{
     const key = e.id || (e.date+'|'+e.name), row = toRow(e,feed);
     if(!row.at || row.st==='post'){ store.delete(key); return; }
     const old = store.get(key); row.id = old ? old.id : ++_id; row.eid = key; store.set(key,row);
   }));
+  // ESPN kosong / gagal untuk liga ini (mis. Super League Indonesia): pakai sumber cadangan /api/schedule
+  if(!store.size) await loadExtra(feed,store);
+  if(!espnOk && !store.size){ FEED_ERR[l]=FEED_ERR[p]; if(FEED_STATE[l]==='loading') FEED_STATE[l]='fail'; return false; }
+  if(store.size) delete FEED_ERR[l];
   // Jangan buang jadwal cadangan hanya karena feed mengembalikan sebagian laga.
   const fallback = MATCHES.filter(x=>x.s===s && x.l===l && !x.eid);
   const liveRows = [...store.values()];
@@ -550,6 +573,12 @@ function freeLink(raw){
   const f = ls.find(l=>/gratis|free/i.test(l.text||'')) || ls[0];
   return f ? f.url : '';
 }
+const LEAGUE_ALIAS = [[/saudi/i,'Saudi Pro League'],[/s[uü]per\s*lig\b|turki|turkey/i,'Super Lig Turki'],
+  [/super\s*league|liga\s*1\b|bri\s*liga|liga\s*indonesia/i,'Super League'],[/premier\s*league|\bepl\b|liga\s*inggris/i,'Premier League'],
+  [/la\s*liga|laliga|liga\s*spanyol/i,'La Liga'],[/serie\s*a\b|liga\s*italia/i,'Serie A'],[/bundesliga|liga\s*jerman/i,'Bundesliga'],
+  [/ligue\s*1|liga\s*prancis/i,'Ligue 1'],[/europa\s*league|liga\s*europa/i,'Liga Europa'],[/conference|konferensi/i,'Liga Konferensi'],
+  [/champions\s*league|liga\s*champions|\bucl\b/i,'Liga Champions'],[/\bmls\b/i,'MLS'],[/eredivisie/i,'Eredivisie'],[/championship/i,'Championship']];
+function canonLeague(name,k){ if(k!=='bola') return name; const h = LEAGUE_ALIAS.find(a=>a[0].test(name)); return h ? h[1] : name; }
 function rowToMatch(r){
   const type = String(r.type||'').trim().toLowerCase();
   if(type && type!=='match' && type!=='event') return null;
@@ -560,7 +589,7 @@ function rowToMatch(r){
   const cat = String(r.category||'').trim(), pm = cat.match(/\(([^)]+)\)\s*$/);
   const t1 = String(r.team1||'').trim(), t2 = String(r.team2||'').trim();
   const title = (t1&&t2) ? t1+' vs '+t2 : String(r.title||t1||t2).trim(); if(!title) return null;
-  return {s:k,l:(pm?cat.replace(pm[0],''):cat).trim()||'Lainnya',r:pm?pm[1]:'',t:title,tba:false,u:freeLink(r.links),at,d:(k==='basket'?2.5:k==='ufc'?3:2)*36e5};
+  return {s:k,l:canonLeague((pm?cat.replace(pm[0],''):cat).trim()||'Lainnya',k),r:pm?pm[1]:'',t:title,tba:false,u:freeLink(r.links),at,d:(k==='basket'?2.5:k==='ufc'?3:2)*36e5};
 }
 async function loadSheet(){
   const c = new AbortController(), to = setTimeout(()=>c.abort(),10000);
