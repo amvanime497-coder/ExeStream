@@ -132,6 +132,9 @@ body.onb-open{overflow:hidden}
 .mteam img,.mteam .ini{width:56px;height:56px;object-fit:contain}
 .mteam .ini{display:grid;place-items:center;border-radius:50%;background:var(--surface2);font-family:Oswald,sans-serif}
 .mteam b{font-size:.95rem;line-height:1.2;overflow-wrap:anywhere}
+.mmid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mmin{font-weight:700;color:var(--muted);font-size:1rem}
+.mmin.on{color:#34a853;border-bottom:2px solid #34a853;padding-bottom:1px}
 .mnum{font-family:Oswald,sans-serif;font-size:2.6rem;font-weight:700;line-height:1;white-space:nowrap}
 .mnum i{font-style:normal;color:var(--muted);margin:0 2px}
 .mstat{margin-top:12px;font-weight:600;color:var(--muted)}
@@ -159,3 +162,14 @@ body.onb-open{overflow:hidden}
 .onb-fig{margin:10px 0 2px}
 .onb-svg{display:block;width:100%;max-width:330px;height:auto}
 .onb-steps li small{display:block}
+
+/* detail laga: lapangan + ikon pergantian */
+.ev .ic.sub{min-width:0;height:auto;color:var(--muted);font-size:.9rem}
+.pitch{margin:10px 0;padding:10px 4px;border-radius:10px;background:repeating-linear-gradient(0deg,#2e7d32 0 36px,#388e3c 36px 72px);border:2px solid rgba(255,255,255,.55);display:flex;flex-direction:column;justify-content:space-around;gap:14px;min-height:340px}
+.pl{display:flex;justify-content:space-around;align-items:flex-start}
+.pp{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1}
+.pp .dot{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font:600 .75rem Oswald,sans-serif}
+.pp .pn{color:#fff;font-size:.68rem;font-weight:600;text-align:center;overflow-wrap:anywhere;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:64px}
+
+.mnum.flash{animation:mflash 1.6s ease-out 3}
+@keyframes mflash{0%,100%{color:inherit;transform:scale(1)}30%{color:#34a853;transform:scale(1.18)}}
