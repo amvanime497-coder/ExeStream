@@ -1,5 +1,5 @@
 /* Halaman detail laga: skor langsung + menit + susunan pemain + tombol Tonton.
-   Data dari /api/match (server sendiri, sumber SofaScore) — TIDAK memakai ESPN.
+   Data dari /api/match (server sendiri): SofaScore → API-Football (kalau ada kunci) → cadangan terakhir.
    Live: jam berjalan tiap detik (mm:ss), skor & kejadian diperbarui tiap 10 detik, gol memberi kilatan pada skor. */
 let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
 
@@ -67,7 +67,7 @@ function startMatchPoll(x){
   const go = async () => {
     clearTimeout(matchTimer);
     const p = x.t.split(' vs ');
-    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}${id?'&id='+id:''}`;
+    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}&p=${encodeURIComponent(x.p||'')}${id?'&id='+encodeURIComponent(id):''}`;
     let d = null, err = '';
     const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
     try{
