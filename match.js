@@ -1,0 +1,128 @@
+/* Halaman detail laga: skor langsung + menit + susunan pemain + tombol Tonton.
+   Data dari /api/match (server sendiri, sumber SofaScore) — TIDAK memakai ESPN.
+   Live: jam berjalan tiap detik (mm:ss), skor & kejadian diperbarui tiap 10 detik, gol memberi kilatan pada skor. */
+let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
+
+function stopMatchPoll(){ clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
+
+/* Jam pertandingan berjalan di browser (mm:ss), disinkronkan dengan waktu server */
+function liveClock(d){
+  const c = d.clock || {};
+  if(d.state!=='in' || !c.start || (c.code!==6 && c.code!==7)) return d.minute || d.detail || 'Berlangsung';
+  const sec = Math.max(0, (Date.now()+matchSkew)/1000 - c.start) + (c.code===7 ? 2700 : 0);
+  const m = Math.floor(sec/60), s = Math.floor(sec%60);
+  if(c.code===6 && m>=45) return "45+'";
+  if(c.code===7 && m>=90) return "90+'";
+  return m+':'+String(s).padStart(2,'0');
+}
+function tickClock(){ const el = $('#mhead .mmin.on'); if(el && matchLast) el.textContent = liveClock(matchLast); }
+
+function pageMatch(x){
+  if(!x){
+    return `<a class="mback" href="#bola">← Kembali</a>
+      <div class="empty">Memuat data pertandingan… Kalau tidak muncul, laga ini mungkin sudah selesai.</div>`;
+  }
+  const p = x.t.split(' vs ');
+  return `<div id="mwrap">
+    <a class="mback" href="#${esc(x.s)}">← Kembali</a>
+    <div id="mhead">${mHead(x,null)}</div>
+    <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
+    <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
+  </div>`;
+}
+
+/* ---------- Kepala: logo, skor, menit (gaya kartu skor Google) ---------- */
+function mHead(x,d){
+  const p = x.t.split(' vs ');
+  const side = (i,n) => {
+    const cp = d && d.teams[i], logo = (cp && cp.logo) || (i===0?x.g1:x.g2) || logoFor(n);
+    const name = (cp && cp.name) || n;
+    return `<div class="mteam">${logo ? `<img src="${esc(logo)}" alt="${esc(initials(name))}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;ini&quot;>${esc(initials(name))}</span>'">` : `<span class="ini">${esc(initials(name))}</span>`}<b>${esc(name)}</b></div>`;
+  };
+  const live = d ? d.state==='in' : isLive(x);
+  const has = d && d.teams[0].score!=='' && d.teams[1].score!=='';
+  const sc = has ? `${esc(d.teams[0].score)} <i>–</i> ${esc(d.teams[1].score)}` : 'vs';
+  let st = '';
+  if(d){ st = d.state==='post' ? 'Selesai' : d.state==='pre' ? fmtDay(x.at)+' · '+fmtTime(x.at) : liveClock(d); }
+  else st = isLive(x) ? 'LIVE' : x.tba ? fmtDay(x.at) : fmtDay(x.at)+' · '+fmtTime(x.at);
+  return `<div class="mscore">
+    <div class="muted small mleague">${esc([x.l,x.r].filter(Boolean).join(' · '))}</div>
+    <div class="mrow">${side(0,p[0]||'')}
+      <div class="mmid"><div class="mnum">${sc}</div><div class="mmin${live?' on':''}">${esc(st)}</div></div>
+      ${side(1,p[1]||'')}</div>
+    ${live?'<div class="mstat"><span class="badge">LIVE</span></div>':''}
+  </div>`;
+}
+
+function failBox(msg){
+  return `<div class="empty">${esc(msg)}<br><button class="btn2" id="mretry" style="margin-top:10px">Coba lagi</button></div>`;
+}
+
+/* ---------- Ambil data dari /api/match ---------- */
+function startMatchPoll(x){
+  stopMatchPoll();
+  const tok = matchToken;
+  const show = html => { if(tok===matchToken && $('#mbody') && !$('#mbody').dataset.ok) $('#mbody').innerHTML = html; };
+  let id = x.sid || '';
+  const go = async () => {
+    clearTimeout(matchTimer);
+    const p = x.t.split(' vs ');
+    const url = `/api/match?s=${encodeURIComponent(x.s)}&home=${encodeURIComponent(p[0]||'')}&away=${encodeURIComponent(p[1]||'')}&at=${x.at}${id?'&id='+id:''}`;
+    let d = null, err = '';
+    const c = new AbortController(), to = setTimeout(()=>c.abort(),15000);
+    try{
+      const r = await fetch(url,{signal:c.signal});
+      const j = await r.json().catch(()=>null);
+      if(r.ok && j && j.teams) d = j; else err = (j && j.error) || ('HTTP '+r.status);
+    }catch(e){ err = e && e.name==='AbortError' ? 'timeout (server lambat)' : 'tidak bisa terhubung ke server'; }
+    clearTimeout(to);
+    if(tok!==matchToken || !$('#mwrap')) return;
+    if(!d){
+      show(failBox('Data belum bisa dimuat: '+err+'. Akan dicoba lagi otomatis.'));
+      matchTimer = setTimeout(go, 15000); return;
+    }
+    id = x.sid = d.id;
+    if(d.now) matchSkew = d.now - Date.now();
+    const prev = matchLast; matchLast = d;
+    $('#mhead').innerHTML = mHead(x,d);
+    if(prev && (prev.teams[0].score!==d.teams[0].score || prev.teams[1].score!==d.teams[1].score)){ const n=$('#mhead .mnum'); if(n){ n.classList.add('flash'); } }
+    if(d.state==='in'){ clearInterval(matchTick); matchTick = setInterval(tickClock,1000); } else clearInterval(matchTick);
+    $('#mbody').dataset.ok = '1';
+    $('#mbody').innerHTML = mBody(d);
+    if(d.state!=='post') matchTimer = setTimeout(go, d.state==='in' ? 10000 : 60000);
+  };
+  matchGo = go;
+  matchTimer = setTimeout(go,50);       // tunda: app.js belum selesai dimuat saat halaman dibuka langsung
+}
+
+/* ---------- Isi: kejadian + susunan pemain ---------- */
+const lastName = n => { const t=(n||'').trim().split(/\s+/); return t.length>1 && t[t.length-1].length>2 ? t[t.length-1] : (n||''); };
+
+function pitch(L){
+  const st = L.players.filter(o=>o.starter), rows = (L.formation||'').split('-').map(Number).filter(Boolean);
+  if(st.length!==11 || rows.reduce((a,b)=>a+b,0)!==10) return '';
+  const lines = [[st[0]]]; let k = 1;
+  rows.forEach(n=>{ lines.push(st.slice(k,k+n)); k+=n; });
+  return `<div class="pitch">${lines.reverse().map(r=>`<div class="pl">${r.map(o=>
+    `<div class="pp"><span class="dot">${esc(o.no)}</span><span class="pn">${esc(lastName(o.name))}</span></div>`).join('')}</div>`).join('')}</div>`;
+}
+
+function mBody(d){
+  const ico = e => e.kind==='goal' ? '<span class="ic goal">GOL</span>' : e.kind==='sub' ? '<span class="ic sub">⇄</span>' : `<span class="ic ${e.kind}"></span>`;
+  const ev = d.events.length ? `<h2>Kejadian</h2><div class="mev">${d.events.slice().reverse().map(e=>
+    `<div class="ev ${e.side?'r':'l'}"><span class="min">${esc(e.min)}</span>${ico(e)}<span>${esc(e.txt)}</span></div>`).join('')}</div>` : '';
+  const col = i => {
+    const L = d.lineups[i], name = d.teams[i].name;
+    if(!L) return `<div class="mlu"><h3>${esc(name)}</h3><p class="muted small">Susunan pemain belum diumumkan.</p></div>`;
+    const st = L.players.filter(o=>o.starter), sub = L.players.filter(o=>!o.starter);
+    const li = o => `<li><span class="no">${esc(o.no)}</span><span class="nm">${esc(o.name)}${o.cap?' (C)':''}</span><span class="ps">${esc(o.pos)}</span></li>`;
+    return `<div class="mlu"><h3>${esc(name)}</h3>${L.formation?`<p class="muted small">Formasi ${esc(L.formation)}</p>`:''}
+      ${pitch(L)}
+      <ol>${st.map(li).join('')}</ol>
+      ${sub.length?`<details><summary>Cadangan (${sub.length})</summary><ol>${sub.map(li).join('')}</ol></details>`:''}</div>`;
+  };
+  const note = d.confirmed===false && (d.lineups[0]||d.lineups[1]) ? '<p class="muted small">Susunan pemain masih prediksi, belum resmi.</p>' : '';
+  return `${ev}<h2>Susunan pemain</h2>${note}<div class="mlus">${col(0)}${col(1)}</div>`;
+}
+
+document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
