@@ -162,7 +162,7 @@ module.exports = async (req, res) => {
   const order = [['ss:', 'SofaScore', fromSofa], ['af:', 'API-Football', fromApiFootball], ['es:', 'ESPN', fromEspn]].sort((x, y) => (y[0] === pref) - (x[0] === pref));
   for (const [, name, fn] of order) {
     try { const d = await fn(q); res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=10'); res.status(200).json(d); return; }
-    catch (e) { const m = e && e.message || 'gagal'; if (!/belum diisi|dimatikan|hanya sepak|liga tidak/.test(m)) tried.push(name + ': ' + m); }
+    catch (e) { const m = e && e.message || 'gagal'; if (!/belum diisi|dimatikan|hanya sepak/.test(m)) tried.push(name + ': ' + m); }
   }
   res.status(502).json({ error: 'semua sumber gagal (' + tried.join('; ') + ')' });
 };
