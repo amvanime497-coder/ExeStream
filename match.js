@@ -65,6 +65,11 @@ function failBox(msg){
 function startMatchPoll(x){
   stopMatchPoll();
   const tok = matchToken;
+  /* Laga dari jadwal buatan sendiri yang masih jauh: belum ada data resmi, jadi tidak perlu memanggil server */
+  if(x.gen && x.at - Date.now() > 3*864e5){
+    setTimeout(()=>{ const b=$('#mbody'); if(tok===matchToken && b) b.innerHTML = '<div class="empty">Jadwal laga ini dibuat otomatis (perkiraan), bukan jadwal resmi liga. Skor dan susunan pemain muncul mendekati hari pertandingan.</div>'; },0);
+    return;
+  }
   const show = html => { if(tok===matchToken && $('#mbody') && !$('#mbody').dataset.ok) $('#mbody').innerHTML = html; };
   let id = x.sid || '';
   const go = async () => {
@@ -120,7 +125,7 @@ function mBody(d){
     if(!L) return `<div class="mlu"><h3>${esc(name)}</h3><p class="muted small">${d.state==='pre'?'Susunan pemain belum diumumkan (biasanya muncul sekitar 1 jam sebelum kickoff).':'Susunan pemain laga ini belum tersedia dari sumber data. Akan dicoba lagi otomatis.'}</p></div>`;
     const st = L.players.filter(o=>o.starter), sub = L.players.filter(o=>!o.starter);
     const li = o => `<li><span class="no">${esc(o.no)}</span><span class="nm">${esc(o.name)}${o.cap?' (C)':''}</span><span class="ps">${esc(o.pos)}</span></li>`;
-    return `<div class="mlu"><h3>${esc(name)}</h3>${L.formation?`<p class="muted small">Formasi ${esc(L.formation)}</p>`:''}
+    return `<div class="mlu"><h3>${esc(name)}</h3>${L.formation?`<p class="muted small">Formasi ${esc(L.formation)}${L.derived?' (perkiraan dari posisi pemain)':''}</p>`:''}
       ${pitch(L)}
       <ol>${st.map(li).join('')}</ol>
       ${sub.length?`<details><summary>Cadangan (${sub.length})</summary><ol>${sub.map(li).join('')}</ol></details>`:''}</div>`;
