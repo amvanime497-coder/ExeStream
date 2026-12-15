@@ -65,6 +65,11 @@ function failBox(msg){
 function startMatchPoll(x){
   stopMatchPoll();
   const tok = matchToken;
+  /* Laga masih lama: belum ada skor/susunan pemain di sumber mana pun, jadi tidak perlu memanggil API */
+  if(x.at - Date.now() > 2*864e5){
+    setTimeout(()=>{ if(tok===matchToken && $('#mbody')) $('#mbody').innerHTML = `<div class="empty">Pertandingan belum dimulai (${esc(fmtDay(x.at))}). Susunan pemain biasanya muncul sekitar 1 jam sebelum kickoff, lalu skor live dan statistik muncul saat laga berjalan.</div>`; },50);
+    return;
+  }
   const show = html => { if(tok===matchToken && $('#mbody') && !$('#mbody').dataset.ok) $('#mbody').innerHTML = html; };
   let id = x.sid || '';
   const go = async () => {
