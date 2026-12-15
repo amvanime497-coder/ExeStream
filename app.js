@@ -37,12 +37,12 @@ add('ufc','UFC','Amerika Serikat',3,[['UFC Fight Night: Las Vegas','2027-01-23',
 /* Jadwal bawaan semua liga sepak bola selain Premier League & Super League: dari fixtures.js (tanpa API) */
 const STATIC_LEAGUES = new Set(typeof FIXTURE_LEAGUES!=='undefined' ? Object.keys(FIXTURE_LEAGUES) : []);
 if(typeof FIXTURE_LEAGUES!=='undefined') Object.entries(FIXTURE_LEAGUES).forEach(([lg,v])=>v.m.forEach(([iso,a,b,tba])=>{
-  MATCHES.push({id:++_id,s:'bola',l:lg,r:v.r,t:b?a+' vs '+b:a,tba:!!tba,u:'',gen:!!v.est && iso.slice(0,10)>=(v.estFrom||'9'),at:Date.parse(iso),d:(tba?12:2)*36e5});
+  MATCHES.push({id:++_id,s:'bola',l:lg,r:v.r,t:b?a+' vs '+b:a,tba:!!tba,u:'',p:v.p,gen:!!v.est && iso.slice(0,10)>=(v.estFrom||'9'),at:Date.parse(iso),d:(tba?12:2)*36e5});
 }));
 function staticNote(l){ const v = typeof FIXTURE_LEAGUES!=='undefined' && FIXTURE_LEAGUES[l];
   return 'jadwal bawaan musim 2026/27'+(v && v.est ? ' (pasangan laga setelah '+new Date(v.estFrom+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' adalah perkiraan)' : ''); }
 const LEAGUES = {
- bola:['Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
+ bola:['Premier League','EFL Cup','FA Cup','La Liga','Copa del Rey','Serie A','Coppa Italia','Bundesliga','DFB-Pokal','Ligue 1','Coupe de France','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
  basket:['NBA','WNBA','NCAA Pria'], f1:['Formula 1 2027'], motogp:['MotoGP 2027'], ufc:['UFC']};
 /* ===== Jadwal kustom dari data.js (kalau diisi, menggantikan jadwal bawaan) ===== */
 const CUSTOM_MODE = typeof CUSTOM_SCHEDULE!=='undefined' && CUSTOM_SCHEDULE.length>0;
@@ -248,7 +248,7 @@ function pageSport(k){
     <p class="muted small">${total} pertandingan${f.l==='Semua'?' dari semua liga':''}</p>
     ${f.l!=='Semua' && list.length ? `<p class="muted small">Jadwal ${esc(f.l)}: ${all.filter(x=>x.l===f.l).length} laga, ${new Date(Math.min(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} – ${new Date(Math.max(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${STATIC_LEAGUES.has(f.l)?staticNote(f.l):FEED_STORE[f.l]&&FEED_STORE[f.l].size?'langsung dari sumber':'jadwal cadangan'+(FEED_ERR[f.l]?' (sumber langsung gagal: '+FEED_ERR[f.l]+')':loadInfo.busy?' (sedang memuat jadwal lengkap…)':FEED_STATE[f.l]==='loading-full'?' (sedang memuat semua tanggal sampai akhir musim…)':' (sumber langsung tidak mengembalikan jadwal)')}</p>`:''}
     ${grouped(shown, emptyMsg(k,f,all))}
-    <p class="foot small">${loadInfo.busy?'Memuat jadwal lengkap sampai akhir musim… ('+loadInfo.done+'/'+loadInfo.total+' liga)<br>':''}${lastLive?'Jadwal lengkap diperbarui otomatis pukul '+fmtTime(lastLive):(feedFail?'Sumber jadwal blog gagal dimuat ('+feedWhy+'). Menampilkan jadwal cadangan per '+SNAPSHOT+', link Tonton belum per laga.':'Jadwal per '+SNAPSHOT)}</p>`;
+    <p class="foot small">${loadInfo.busy && f.l!=='Semua' && !STATIC_LEAGUES.has(f.l)?'Memuat jadwal lengkap sampai akhir musim…<br>':''}${lastLive?'Jadwal lengkap diperbarui otomatis pukul '+fmtTime(lastLive):(feedFail?'Sumber jadwal blog gagal dimuat ('+feedWhy+'). Menampilkan jadwal cadangan per '+SNAPSHOT+', link Tonton belum per laga.':'Jadwal per '+SNAPSHOT)}</p>`;
 }
 function leaguesOf(k){ return [...new Set([...(LEAGUES[k]||[]), ...MATCHES.filter(x=>x.s===k).map(x=>x.l)])]; }
 function pageProfile(){
