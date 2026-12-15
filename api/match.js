@@ -93,9 +93,11 @@ async function fromSofa(q) {
     if (!ev) throw new Error('laga tidak ditemukan');
     id = String(ev.id);
   }
-  const [lu, inc] = sport === 'football' ? await Promise.allSettled([ss(`/event/${id}/lineups`), ss(`/event/${id}/incidents`)]) : [{ status: 'rejected' }, { status: 'rejected' }];
+  const [lu, inc, sta] = sport === 'football' ? await Promise.allSettled([ss(`/event/${id}/lineups`), ss(`/event/${id}/incidents`), ss(`/event/${id}/statistics`)]) : [{ status: 'rejected' }, { status: 'rejected' }, { status: 'rejected' }];
+  const all = sta.status === 'fulfilled' ? (sta.value.statistics || []).find(x => x.period === 'ALL') : null;
+  const stats = all ? (all.groups || []).flatMap(g => g.statisticsItems || []).map(i => ({ n: i.name, h: String(i.home), a: String(i.away) })) : [];
   const L = lu.status === 'fulfilled' ? lu.value : null;
-  return { id: 'ss:' + id, source: 'sofascore', now: Date.now(), clock: { code: (ev.status || {}).code || 0, start: (ev.time || {}).currentPeriodStartTimestamp || 0 },
+  return { stats, id: 'ss:' + id, source: 'sofascore', now: Date.now(), clock: { code: (ev.status || {}).code || 0, start: (ev.time || {}).currentPeriodStartTimestamp || 0 },
     state: stateOf(ev), minute: minuteOf(ev), detail: (ev.status || {}).description || '',
     teams: [{ name: ev.homeTeam.name, score: scoreOf(ev.homeScore), logo: logo(ev.homeTeam) }, { name: ev.awayTeam.name, score: scoreOf(ev.awayScore), logo: logo(ev.awayTeam) }],
     lineups: [L ? lineup(L.home) : null, L ? lineup(L.away) : null], confirmed: !!(L && L.confirmed), events: inc.status === 'fulfilled' ? events(inc.value.incidents) : [] };
@@ -127,7 +129,9 @@ async function fromApiFootball(q) {
     if (e.type === 'subst') return { min, kind: 'sub', side, txt: `${e.assist.name || ''} ↔ ${e.player.name || ''}`, t };
     return null; }).filter(Boolean);
   const el = f.fixture.status.elapsed;
-  return { id: 'af:' + id, source: 'api-football', now: Date.now(), clock: { code: 0, start: 0 }, state, minute: sh === 'HT' ? 'Turun minum' : el ? el + "'" : '', detail: f.fixture.status.long,
+  const sOf = t => ((f.statistics || []).find(x => x.team.id === t.id) || {}).statistics || [];
+  const sa = sOf(f.teams.away), stats = sOf(f.teams.home).map(i => ({ n: i.type, h: String(i.value ?? 0), a: String((sa.find(x => x.type === i.type) || {}).value ?? 0) }));
+  return { stats, id: 'af:' + id, source: 'api-football', now: Date.now(), clock: { code: 0, start: 0 }, state, minute: sh === 'HT' ? 'Turun minum' : el ? el + "'" : '', detail: f.fixture.status.long,
     teams: [{ name: f.teams.home.name, score: f.goals.home == null ? '' : String(f.goals.home), logo: f.teams.home.logo }, { name: f.teams.away.name, score: f.goals.away == null ? '' : String(f.goals.away), logo: f.teams.away.logo }],
     lineups: [lu(f.teams.home), lu(f.teams.away)], confirmed: true, events: evs };
 }
@@ -161,7 +165,9 @@ async function fromEspn(q) {
   (j.keyEvents || []).forEach(e => { const t = (e.type || {}).text || '', goal = e.scoringPlay || /goal/i.test(t), card = /card/i.test(t); if (!goal && !card) return;
     const who = ((e.participants || [])[0] || {}).athlete;
     evs.push({ min: (e.clock || {}).displayValue || '', kind: goal ? 'goal' : /red/i.test(t) ? 'red' : 'yellow', side: String((e.team || {}).id || '') === teams[1].id ? 1 : 0, txt: (who && who.displayName) || e.shortText || t, t: 0 }); });
-  return { id: 'es:' + id, source: 'espn', now: Date.now(), clock: { code: 0, start: 0 }, state: ty.state || '', minute: ty.state === 'in' ? ((comp.status || {}).displayClock || '') : '', detail: ty.shortDetail || '',
+  const box = (j.boxscore || {}).teams || [], sOf = i => (box.find(b => String((b.team || {}).id) === teams[i].id) || {}).statistics || [];
+  const sa = sOf(1), stats = sOf(0).map(i => ({ n: i.label || i.name, h: String(i.displayValue), a: String((sa.find(x => x.name === i.name) || {}).displayValue ?? '-') }));
+  return { stats, id: 'es:' + id, source: 'espn', now: Date.now(), clock: { code: 0, start: 0 }, state: ty.state || '', minute: ty.state === 'in' ? ((comp.status || {}).displayClock || '') : '', detail: ty.shortDetail || '',
     teams, lineups, confirmed: true, events: evs };
 }
 
