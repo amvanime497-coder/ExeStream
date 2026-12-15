@@ -41,8 +41,14 @@ if(typeof FIXTURE_LEAGUES!=='undefined') Object.entries(FIXTURE_LEAGUES).forEach
 }));
 function staticNote(l){ const v = typeof FIXTURE_LEAGUES!=='undefined' && FIXTURE_LEAGUES[l];
   return 'jadwal bawaan musim 2026/27'+(v && v.est ? ' (pasangan laga setelah '+new Date(v.estFrom+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' adalah perkiraan)' : ''); }
+/* Piala domestik: dari cups.js (manual, tanpa API) */
+const CUP_LIST = typeof CUPS!=='undefined' ? CUPS : [];
+CUP_LIST.forEach(c=>c.m.forEach(row=>{
+  const [w,a,b] = row.split('|'), tba = w.length===10;
+  MATCHES.push({id:++_id,s:'bola',l:c.l,r:c.r,t:b?a+' vs '+b:a,tba,u:'',at:Date.parse(tba ? w+'T12:00:00Z' : w.replace(' ','T')+':00'+c.z),d:(tba?12:2.5)*36e5});
+}));
 const LEAGUES = {
- bola:['Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
+ bola:['Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship',...CUP_LIST.map(c=>c.l)],
  basket:['NBA','WNBA','NCAA Pria'], f1:['Formula 1 2027'], motogp:['MotoGP 2027'], ufc:['UFC']};
 /* ===== Jadwal kustom dari data.js (kalau diisi, menggantikan jadwal bawaan) ===== */
 const CUSTOM_MODE = typeof CUSTOM_SCHEDULE!=='undefined' && CUSTOM_SCHEDULE.length>0;
