@@ -1,0 +1,9 @@
+{
+  "name": "exestream",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ExcreationsStream - jadwal & streaming olahraga",
+  "dependencies": {
+    "pdf-parse": "1.1.1"
+  }
+}
