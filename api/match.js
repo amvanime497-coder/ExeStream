@@ -25,7 +25,8 @@ const STOP = /\b(fc|cf|afc|sc|ac|as|ss|ssc|us|rc|cd|ud|sv|fk|the|club|de|calcio)
 const ALIAS = { manutd: 'manchesterunited', manunited: 'manchesterunited', mancity: 'manchestercity', spurs: 'tottenham', tottenhamhotspur: 'tottenham',
   wolves: 'wolverhampton', wolverhamptonwanderers: 'wolverhampton', psg: 'parissaintgermain', intermilan: 'inter', internazionale: 'inter',
   atletico: 'atleticomadrid', atleticodemadrid: 'atleticomadrid', newcastleunited: 'newcastle', westhamunited: 'westham', brightonandhovealbion: 'brighton',
-  leedsunited: 'leeds', bayernmunich: 'bayernmunchen', bayernmunchen: 'bayernmunchen', borussiadortmund: 'dortmund', bvb: 'dortmund' };
+  leedsunited: 'leeds', persibbandung: 'persib', persijajakarta: 'persija', borneosamarinda: 'borneo', borneo: 'borneo', maduraunited: 'madura',
+  persebayasurabaya: 'persebaya', aremamalang: 'arema', baliunited: 'baliunited', dewaunitedbanten: 'dewaunited', persikkediri: 'persik', persitatangerang: 'persita', psssleman: 'psssleman', psimyogyakarta: 'psim', malutunited: 'malutunited', bayernmunich: 'bayernmunchen', bayernmunchen: 'bayernmunchen', borussiadortmund: 'dortmund', bvb: 'dortmund' };
 const norm = s => { const n = (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(STOP, ' ').replace(/[^a-z0-9]/g, ''); return ALIAS[n] || n; };
 const same = (a, b) => !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a))));
 const teamHit = (tm, n) => !!tm && [tm.name, tm.shortName, tm.nameCode && tm.nameCode.length > 3 ? tm.nameCode : '', (tm.slug || '').replace(/-/g, '')].some(v => same(norm(v), n));
@@ -154,7 +155,7 @@ async function fromEspn(q) {
   const tm = c => ({ id: String((c.team || {}).id || ''), name: (c.team || {}).displayName || '', score: c.score == null ? '' : String(c.score), logo: (c.team || {}).logo || (((c.team || {}).logos || [])[0] || {}).href || '' });
   const teams = [tm(h), tm(a)], ty = (comp.status || {}).type || {}, lineups = [null, null];
   (j.rosters || []).forEach(r => { const i = r.homeAway === 'away' ? 1 : 0;
-    const players = (r.roster || []).map(o => ({ starter: !!o.starter, no: String(o.jersey || ''), name: (o.athlete || {}).displayName || '', pos: (o.position || {}).abbreviation || '', cap: false })).filter(o => o.name);
+    const players = (r.roster || []).map(o => ({ starter: o.starter != null ? !!o.starter : (o.formationPlace != null && +o.formationPlace > 0), no: String(o.jersey != null ? o.jersey : (o.athlete || {}).jersey != null ? (o.athlete || {}).jersey : ''), name: (o.athlete || {}).displayName || (o.athlete || {}).fullName || (o.athlete || {}).shortName || '', pos: (o.position || {}).abbreviation || (((o.athlete || {}).position || {}).abbreviation) || '', cap: !!o.captain })).filter(o => o.name);
     if (players.length) lineups[i] = { formation: typeof r.formation === 'string' ? r.formation : ((r.formation || {}).name || ''), players }; });
   const evs = [];
   (j.keyEvents || []).forEach(e => { const t = (e.type || {}).text || '', goal = e.scoringPlay || /goal/i.test(t), card = /card/i.test(t); if (!goal && !card) return;
@@ -164,6 +165,7 @@ async function fromEspn(q) {
     teams, lineups, confirmed: true, events: evs };
 }
 
+const hasLU = d => !!(d && d.lineups && (d.lineups[0] || d.lineups[1]));
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -171,8 +173,22 @@ module.exports = async (req, res) => {
   if (!SPORT[q.s]) { res.status(400).json({ error: 'olahraga tidak didukung' }); return; }
   const tried = [], pref = String(q.id || '').slice(0, 3);
   const order = [['ss:', 'SofaScore', fromSofa], ['af:', 'API-Football', fromApiFootball], ['es:', 'ESPN', fromEspn]].sort((x, y) => (y[0] === pref) - (x[0] === pref));
-  for (const [, name, fn] of order) {
-    try { const d = await fn(q); res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=10'); res.status(200).json(d); return; }
+  for (let i = 0; i < order.length; i++) {
+    const [, name, fn] = order[i];
+    try {
+      const d = await fn(q);
+      /* Susunan pemain belum ada di sumber ini (sering terjadi di Super League Indonesia)? Cari ke sumber lain tanpa mengganti skor/kejadian. */
+      if (q.s === 'bola' && !hasLU(d) && Date.now() > (+q.at || 0) - 4 * 36e5) {
+        const rest = order.slice(i + 1);
+        const rs = await Promise.allSettled(rest.map(([, , f]) => f({ ...q, id: '' })));
+        for (const r of rs) if (r.status === 'fulfilled' && hasLU(r.value)) { d.lineups = r.value.lineups; d.confirmed = r.value.confirmed; d.lineupSource = r.value.source; break; }
+        if (!hasLU(d) && i > 0) { /* urutan dimulai dari sumber lain: coba juga sumber sebelumnya */
+          const prev = await Promise.allSettled(order.slice(0, i).map(([, , f]) => f({ ...q, id: '' })));
+          for (const r of prev) if (r.status === 'fulfilled' && hasLU(r.value)) { d.lineups = r.value.lineups; d.confirmed = r.value.confirmed; d.lineupSource = r.value.source; break; }
+        }
+      }
+      res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=10'); res.status(200).json(d); return;
+    }
     catch (e) { const m = e && e.message || 'gagal'; if (!/belum diisi|dimatikan|hanya sepak/.test(m)) tried.push(name + ': ' + m); }
   }
   res.status(502).json({ error: 'semua sumber gagal (' + tried.join('; ') + ')' });
