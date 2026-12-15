@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ExcreationsStream</title>
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Excreations">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="onb" class="onb" role="dialog" aria-modal="true" aria-labelledby="onbTitle">
+  <div class="onb-box">
+    <img src="icon-96.png" alt="" width="64" height="64" class="onb-logo">
+
+    <section id="onbPick">
+      <h1 id="onbTitle">Sebelum mulai</h1>
+      <p class="onb-lead">Supaya nonton lebih nyaman dan <b>minim iklan</b>, kamu bisa mengaktifkan DNS pemblokir iklan (AdGuard DNS) di HP. Pilih perangkatmu untuk melihat caranya.</p>
+      <div class="onb-pick">
+        <button class="onb-dev" data-dev="android"><svg class="onb-ic" viewBox="0 0 24 24" aria-hidden="true" style="color:#3ddc84"><path fill="currentColor" d="M18.44 5.559q-1.015 1.748-2.028 3.498-.055-.023-.111-.043a12.098 12.098 0 0 0-8.68.033C7.537 8.897 5.868 6.026 5.6 5.56a1 1 0 0 0-.141-.19 1.104 1.104 0 0 0-1.768 1.298c1.947 3.37-.096-.216 1.948 3.36.017.03-.495.263-1.393 1.017C2.9 12.176.452 14.772 0 18.99h24a11.7 11.7 0 0 0-.746-3.068 12.1 12.1 0 0 0-2.74-4.184 12 12 0 0 0-2.131-1.687c.66-1.122 1.312-2.256 1.965-3.385a1.11 1.11 0 0 0-.008-1.12 1.1 1.1 0 0 0-.852-.532c-.522-.054-.939.313-1.049.545m-.04 8.46c.395.593.324 1.331-.156 1.65-.48.32-1.188.1-1.582-.493s-.324-1.33.156-1.65c.473-.316 1.182-.11 1.582.494m-11.193-.492c.48.32.55 1.058.156 1.65-.394.593-1.103.815-1.584.495-.48-.32-.55-1.058-.156-1.65.4-.603 1.109-.811 1.584-.495"/></svg><b>Android</b><small>Lihat panduan</small></button>
+        <button class="onb-dev" data-dev="ios"><svg class="onb-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><b>iOS</b><small>Lihat panduan</small></button>
+      </div>
+      <p class="muted small onb-note">Panduan ini <b>tidak wajib</b>. Kalau mau langsung nonton, tekan tombol di bawah.</p>
+      <button class="onb-go ghost" data-go>Lanjut ke beranda</button>
+      <label class="chk onb-never small muted"><input type="checkbox" id="onbNever"> Jangan tampilkan lagi saat membuka aplikasi</label>
+    </section>
+
+    <section id="onbAndroid" hidden>
+      <button class="onb-back" data-back>← Ganti perangkat</button>
+      <h1>Panduan Android</h1>
+      <p class="onb-lead">Aktifkan <b>DNS Pribadi</b> dengan alamat AdGuard. Hanya sekitar 1 menit.</p>
+      <ol class="onb-steps">
+        <li><b>Salin alamat DNS</b>
+          <div class="onb-copy"><code id="dnsAddr">dns.adguard-dns.com</code><button class="btn2" id="copyDns">Salin</button></div>
+          <small class="muted">Server bawaan: memblokir iklan &amp; pelacak.</small></li>
+        <li>Buka <b>Pengaturan</b> → <b>Wi-Fi &amp; internet</b> (atau <b>Jaringan &amp; internet</b> / <b>Koneksi</b>). Cari menu <b>DNS pribadi</b> di sini. Kalau ketemu, langsung ketuk.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 226" role="img" aria-label="Pengaturan" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="225" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">Pengaturan</text><rect x="8" y="47" width="304" height="32" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="67.0" font-size="12.5" fill="#f2f2f2" font-weight="600">Wi-Fi &amp; internet</text><text x="302" y="68.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="114" x2="304" y2="114" stroke="#2c2c2e"/><text x="18" y="101.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Perangkat terhubung</text><text x="302" y="102.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="148" x2="304" y2="148" stroke="#2c2c2e"/><text x="18" y="135.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Aplikasi</text><text x="302" y="136.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="182" x2="304" y2="182" stroke="#2c2c2e"/><text x="18" y="169.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Notifikasi</text><text x="302" y="170.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><text x="18" y="203.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Layar</text><text x="302" y="204.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><circle cx="280" cy="63.0" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="280" cy="63.0" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Kalau menu DNS pribadi <b>tidak ada</b> di bagian Wi-Fi, coba cek di <b>Koneksi lainnya</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 192" role="img" aria-label="Wi-Fi &amp; internet" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="191" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">Wi-Fi &amp; internet</text><text x="14" y="30" font-size="12" fill="#9a9aa0">‹ Pengaturan</text><line x1="16" y1="80" x2="304" y2="80" stroke="#2c2c2e"/><text x="18" y="67.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Wi-Fi</text><text x="302" y="68.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="114" x2="304" y2="114" stroke="#2c2c2e"/><text x="18" y="101.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Kartu SIM / seluler</text><text x="302" y="102.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="148" x2="304" y2="148" stroke="#2c2c2e"/><text x="18" y="135.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Mode pesawat</text><text x="302" y="136.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><rect x="8" y="149" width="304" height="32" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="169.0" font-size="12.5" fill="#f2f2f2" font-weight="600">Koneksi lainnya</text><text x="302" y="170.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><circle cx="280" cy="165.0" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="280" cy="165.0" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Di <b>Koneksi lainnya</b>, ketuk <b>DNS pribadi</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 192" role="img" aria-label="Koneksi lainnya" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="191" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">Koneksi lainnya</text><text x="14" y="30" font-size="12" fill="#9a9aa0">‹ Koneksi</text><line x1="16" y1="80" x2="304" y2="80" stroke="#2c2c2e"/><text x="18" y="67.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Hotspot &amp; tethering</text><text x="302" y="68.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="114" x2="304" y2="114" stroke="#2c2c2e"/><text x="18" y="101.0" font-size="12.5" fill="#f2f2f2" font-weight="400">VPN</text><text x="302" y="102.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><rect x="8" y="115" width="304" height="32" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="129.0" font-size="12.5" fill="#f2f2f2" font-weight="600">DNS pribadi</text><text x="18" y="143.0" font-size="10" fill="#9a9aa0">Otomatis</text><text x="302" y="130.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><text x="18" y="169.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Cetak</text><text x="302" y="170.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><circle cx="280" cy="131.0" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="280" cy="131.0" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Pilih <b>Nama host penyedia DNS pribadi</b>, <b>tempel</b> alamat tadi, lalu tekan <b>Simpan</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 214" role="img" aria-label="Dialog DNS pribadi" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="213" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><rect x="0" y="0" width="320" height="214" rx="16" fill="#000" fill-opacity=".35"/>
+<rect x="16" y="14" width="288" height="186" rx="18" fill="#2b2b2e"/>
+<text x="34" y="42" font-size="14" font-weight="700" fill="#f2f2f2">DNS pribadi</text>
+<circle cx="42" cy="62" r="6" fill="none" stroke="#9a9aa0" stroke-width="1.6"/><text x="58" y="66" font-size="12" fill="#f2f2f2">Mati</text>
+<circle cx="42" cy="84" r="6" fill="none" stroke="#9a9aa0" stroke-width="1.6"/><text x="58" y="88" font-size="12" fill="#f2f2f2">Otomatis</text>
+<circle cx="42" cy="106" r="6" fill="none" stroke="#e50914" stroke-width="1.6"/><circle cx="42" cy="106" r="3.2" fill="#e50914"/><text x="58" y="110" font-size="12" fill="#f2f2f2">Nama host penyedia DNS pribadi</text>
+<rect x="36" y="120" width="248" height="28" rx="6" fill="#1c1c1e" stroke="#e50914" stroke-width="1.6"/><text x="46" y="138" font-size="12" fill="#f2f2f2">dns.adguard-dns.com</text>
+<text x="196" y="184" font-size="11.5" fill="#9a9aa0" font-weight="600">BATAL</text>
+<rect x="232" y="167" width="62" height="26" rx="13" fill="#e50914" fill-opacity=".2" stroke="#e50914" stroke-width="2.2"/><text x="263" y="184" text-anchor="middle" font-size="11.5" fill="#f2f2f2" font-weight="700">SIMPAN</text><circle cx="283" cy="180" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="283" cy="180" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Selesai! Kembali ke sini dan tekan <b>Mulai</b>.</li>
+      </ol>
+      <p class="muted small">Catatan: DNS ini mengurangi iklan di seluruh HP, tetapi tidak menjamin 100% bebas iklan di semua situs streaming.</p>
+      <button class="onb-go" data-go>Mulai</button>
+      <button class="onb-go ghost" data-go>Lewati panduan, langsung ke beranda</button>
+    </section>
+
+    <section id="onbIos" hidden>
+      <button class="onb-back" data-back>← Ganti perangkat</button>
+      <h1>Panduan iOS</h1>
+      <p class="onb-lead">Pasang profil konfigurasi AdGuard DNS. Gunakan <b>Safari</b> agar profil bisa terunduh.</p>
+      <ol class="onb-steps">
+        <li><b>Unduh profil AdGuard DNS</b> (server bawaan: blokir iklan &amp; pelacak). Tekan tombol ini di <b>Safari</b>, lalu pilih <b>Izinkan</b>.
+          <div class="onb-copy"><a class="btn2 dl" id="iosProfile" href="adguard-dns.mobileconfig" download="adguard-dns.mobileconfig">Unduh profil iOS</a></div><figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 170" role="img" aria-label="Izinkan unduh profil" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="169" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><rect x="0" y="0" width="320" height="170" rx="16" fill="#000" fill-opacity=".3"/>
+<rect x="46" y="22" width="228" height="126" rx="16" fill="#2c2c2e"/>
+<text x="160" y="50" text-anchor="middle" font-size="12.5" font-weight="700" fill="#f2f2f2">Situs web ini mencoba</text>
+<text x="160" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#f2f2f2">mengunduh profil konfigurasi.</text>
+<text x="160" y="86" text-anchor="middle" font-size="11" fill="#9a9aa0">Apakah Anda ingin mengizinkannya?</text>
+<line x1="46" y1="102" x2="274" y2="102" stroke="#48484a"/><line x1="160" y1="102" x2="160" y2="148" stroke="#48484a"/>
+<text x="103" y="130" text-anchor="middle" font-size="13" fill="#0a84ff">Abaikan</text>
+<rect x="166" y="108" width="102" height="34" rx="10" fill="#e50914" fill-opacity=".15" stroke="#e50914" stroke-width="2.4"/><text x="217" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#0a84ff">Izinkan</text><circle cx="258" cy="138" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="258" cy="138" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Buka <b>Pengaturan</b> → <b>Umum</b>, gulir ke bawah lalu pilih <b>VPN &amp; Manajemen Perangkat</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 260" role="img" aria-label="Umum" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="259" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">Umum</text><text x="14" y="30" font-size="12" fill="#9a9aa0">‹ Pengaturan</text><line x1="16" y1="80" x2="304" y2="80" stroke="#2c2c2e"/><text x="18" y="67.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Tentang</text><text x="302" y="68.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="114" x2="304" y2="114" stroke="#2c2c2e"/><text x="18" y="101.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Pembaruan Perangkat Lunak</text><text x="302" y="102.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="148" x2="304" y2="148" stroke="#2c2c2e"/><text x="18" y="135.0" font-size="12.5" fill="#f2f2f2" font-weight="400">AirDrop</text><text x="302" y="136.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><line x1="16" y1="182" x2="304" y2="182" stroke="#2c2c2e"/><text x="18" y="169.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Keyboard</text><text x="302" y="170.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><rect x="8" y="183" width="304" height="32" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="203.0" font-size="12.5" fill="#f2f2f2" font-weight="600">VPN &amp; Manajemen Perangkat</text><text x="302" y="204.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><text x="18" y="237.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Atur Ulang</text><text x="302" y="238.0" text-anchor="end" font-size="15" fill="#6c6c70">›</text><circle cx="280" cy="199.0" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="280" cy="199.0" r="7" fill="#e50914"/></svg></figure></li>
+        <li>Di bagian <b>Profil yang Diunduh</b>, ketuk <b>AdGuard DNS</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 170" role="img" aria-label="Profil yang diunduh" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="169" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">VPN &amp; Manajemen Perangkat</text>
+<text x="18" y="62" font-size="9.5" fill="#9a9aa0" letter-spacing=".6">PROFIL YANG DIUNDUH</text>
+<rect x="8" y="70" width="304" height="38" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="94" font-size="12.5" font-weight="600" fill="#f2f2f2">AdGuard DNS</text><text x="302" y="95" text-anchor="end" font-size="15" fill="#6c6c70">›</text><circle cx="268" cy="89" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="268" cy="89" r="7" fill="#e50914"/>
+<text x="18" y="132" font-size="9.5" fill="#9a9aa0" letter-spacing=".6">VPN</text><text x="18" y="152" font-size="12.5" fill="#f2f2f2">DNS</text></svg></figure></li>
+        <li>Ketuk <b>Pasang</b> di kanan atas, masukkan kode sandi, lalu ikuti petunjuk sampai selesai.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 196" role="img" aria-label="Pasang profil" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="195" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="14" y="30" font-size="13" fill="#0a84ff">Batal</text><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">Pasang Profil</text>
+<rect x="236" y="12" width="76" height="26" rx="13" fill="#e50914" fill-opacity=".15" stroke="#e50914" stroke-width="2.4"/><text x="274" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0a84ff">Pasang</text><circle cx="292" cy="38" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="292" cy="38" r="7" fill="#e50914"/>
+<rect x="12" y="56" width="296" height="130" rx="12" fill="#2c2c2e"/>
+<circle cx="46" cy="92" r="18" fill="#48484a"/><text x="46" y="98" text-anchor="middle" font-size="17" fill="#f2f2f2">⚙</text>
+<text x="76" y="88" font-size="13.5" font-weight="700" fill="#f2f2f2">AdGuard DNS</text><text x="76" y="104" font-size="10" fill="#9a9aa0">Ditandatangani oleh AdGuard Software Limited</text>
+<text x="76" y="120" font-size="10.5" fill="#30d158">Terverifikasi ✓</text>
+<line x1="24" y1="136" x2="296" y2="136" stroke="#48484a"/><text x="24" y="156" font-size="10" fill="#9a9aa0">Deskripsi</text><text x="24" y="169" font-size="10.5" fill="#f2f2f2">Mengaktifkan AdGuard DNS di iOS 14 / lebih baru</text></svg></figure></li>
+        <li>Kembali ke <b>VPN &amp; Manajemen Perangkat</b>, buka <b>DNS</b>, lalu pilih <b>AdGuard DNS</b>.<figure class="onb-fig"><svg class="onb-svg" viewBox="0 0 320 124" role="img" aria-label="DNS" font-family="-apple-system,Roboto,'Segoe UI',Arial,sans-serif"><rect x=".5" y=".5" width="319" height="123" rx="16" fill="#1c1c1e" stroke="#3a3a3c"/><text x="160" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#f2f2f2">DNS</text><text x="14" y="30" font-size="12" fill="#9a9aa0">‹ VPN &amp; Manajemen</text><line x1="16" y1="80" x2="304" y2="80" stroke="#2c2c2e"/><text x="18" y="67.0" font-size="12.5" fill="#f2f2f2" font-weight="400">Tidak ada</text><rect x="8" y="81" width="304" height="32" rx="8" fill="#e50914" fill-opacity=".14" stroke="#e50914" stroke-width="2.4"/><text x="18" y="101.0" font-size="12.5" fill="#f2f2f2" font-weight="600">AdGuard DNS</text><text x="296" y="101.0" text-anchor="end" font-size="14" fill="#0a84ff">✓</text><circle cx="280" cy="97.0" r="15" fill="none" stroke="#e50914" stroke-opacity=".45" stroke-width="2"/><circle cx="280" cy="97.0" r="7" fill="#e50914"/></svg></figure><small class="muted">Di beberapa versi iOS menunya bernama "VPN, DNS &amp; Manajemen Perangkat".</small></li>
+        <li>Selesai! Kembali ke sini dan tekan <b>Mulai</b>.</li>
+      </ol>
+      <p class="muted small">Catatan: butuh iOS 14 atau lebih baru. Hasilnya mengurangi iklan, tetapi tidak menjamin 100% bebas iklan.</p>
+      <button class="onb-go" data-go>Mulai</button>
+      <button class="onb-go ghost" data-go>Lewati panduan, langsung ke beranda</button>
+    </section>
+  </div>
+</div>
+<header class="top">
+  <a class="logo" href="#home"><img src="icon-96.png" alt="" width="30" height="30">Excreations<b>Stream</b></a>
+  <span class="hbtns"><button id="guideBtn" class="icon-btn" aria-label="Panduan kurangi iklan" title="Panduan kurangi iklan"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 4.5 5.5v6c0 4.7 3.2 8.8 7.5 10 4.3-1.2 7.5-5.3 7.5-10v-6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6" stroke-linecap="round"/></svg></button><button id="themeBtn" class="icon-btn" aria-label="Ganti tema">☀️</button></span>
+</header>
+<main id="app"></main>
+<nav id="nav" class="bottom" aria-label="Navigasi utama"></nav>
+
+<script src="logos.js"></script>
+<script src="data.js"></script>
+<script src="fixtures.js"></script>
+<script src="match.js"></script>
+<script src="cups.js"></script>
+<script src="app.js"></script>
+<script src="onboarding.js"></script>
+<script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
