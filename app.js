@@ -17,36 +17,9 @@ const add = (s,l,r,dur,rows) => rows.forEach(([t,iso,tba]) => MATCHES.push({
 /* Premier League 2026/27 penuh sampai 30 Mei 2027 (jadwal resmi premierleague.com, jam UK dikonversi ke UTC). */
 add('bola','Premier League','Inggris',2,[
 ['Arsenal vs Bournemouth','2026-12-13T14:00Z'],['Brighton vs Everton','2026-12-13T14:00Z'],['Sunderland vs Nottingham Forest','2026-12-13T14:00Z'],['Coventry vs Aston Villa','2026-12-13T16:30Z'],['Crystal Palace vs Man United','2026-12-13T19:00Z'],['Hull City vs Tottenham','2026-12-14T20:00Z'],['Brentford vs Newcastle','2026-12-19T12:30Z'],['Bournemouth vs Coventry','2026-12-19T15:00Z'],['Leeds vs Fulham','2026-12-19T15:00Z'],['Man City vs Hull City','2026-12-19T15:00Z'],['Nottingham Forest vs Everton','2026-12-19T15:00Z'],['Liverpool vs Tottenham','2026-12-19T17:30Z'],['Brighton vs Ipswich Town','2026-12-20T14:00Z'],['Sunderland vs Crystal Palace','2026-12-20T14:00Z'],['Arsenal vs Man United','2026-12-20T16:30Z'],['Chelsea vs Aston Villa','2026-12-21T20:00Z'],['Aston Villa vs Leeds','2026-12-26T12:30Z'],['Everton vs Sunderland','2026-12-26T15:00Z'],['Fulham vs Brighton','2026-12-26T15:00Z'],['Ipswich Town vs Brentford','2026-12-26T15:00Z'],['Tottenham vs Bournemouth','2026-12-26T15:00Z'],['Hull City vs Liverpool','2026-12-26T17:30Z'],['Newcastle vs Man City','2026-12-26T20:00Z'],['Coventry vs Chelsea','2026-12-27T14:00Z'],['Man United vs Nottingham Forest','2026-12-27T16:30Z'],['Crystal Palace vs Arsenal','2026-12-27T19:00Z'],['Hull City vs Leeds','2026-12-29T19:30Z'],['Tottenham vs Brighton','2026-12-29T19:30Z'],['Everton vs Man City','2026-12-29T20:15Z'],['Coventry vs Brentford','2026-12-30T19:30Z'],['Crystal Palace vs Bournemouth','2026-12-30T19:30Z'],['Fulham vs Arsenal','2026-12-30T19:30Z'],['Man United vs Sunderland','2026-12-30T19:30Z'],['Newcastle vs Nottingham Forest','2026-12-30T19:30Z'],['Aston Villa vs Liverpool','2026-12-30T20:15Z'],['Ipswich Town vs Chelsea','2026-12-30T20:15Z'],['Leeds vs Everton','2027-01-01T20:00Z'],['Brighton vs Man United','2027-01-02T12:30Z'],['Arsenal vs Ipswich Town','2027-01-02T15:00Z'],['Brentford vs Crystal Palace','2027-01-02T15:00Z'],['Liverpool vs Coventry','2027-01-02T15:00Z'],['Nottingham Forest vs Fulham','2027-01-02T15:00Z'],['Sunderland vs Hull City','2027-01-02T15:00Z'],['Bournemouth vs Aston Villa','2027-01-02T17:30Z'],['Chelsea vs Newcastle','2027-01-03T14:00Z'],['Man City vs Tottenham','2027-01-03T16:30Z'],['Arsenal vs Brentford','2027-01-05T19:30Z'],['Brighton vs Bournemouth','2027-01-05T19:30Z'],['Everton vs Aston Villa','2027-01-05T19:30Z'],['Nottingham Forest vs Hull City','2027-01-05T19:30Z'],['Sunderland vs Liverpool','2027-01-05T20:15Z'],['Crystal Palace vs Chelsea','2027-01-06T19:30Z'],['Fulham vs Tottenham','2027-01-06T19:30Z'],['Ipswich Town vs Coventry','2027-01-06T19:30Z'],['Leeds vs Man City','2027-01-06T20:15Z'],['Man United vs Newcastle','2027-01-07T20:00Z'],['Coventry vs Everton','2027-01-16T12:30Z'],['Chelsea vs Sunderland','2027-01-16T15:00Z'],['Hull City vs Arsenal','2027-01-16T15:00Z'],['Liverpool vs Crystal Palace','2027-01-16T15:00Z'],['Man City vs Nottingham Forest','2027-01-16T15:00Z'],['Newcastle vs Fulham','2027-01-16T15:00Z'],['Aston Villa vs Man United','2027-01-16T17:30Z'],['Bournemouth vs Ipswich Town','2027-01-17T14:00Z'],['Tottenham vs Leeds','2027-01-17T16:30Z'],['Brentford vs Brighton','2027-01-18T20:00Z'],['Fulham vs Aston Villa','2027-01-23T15:00Z'],['Ipswich Town vs Hull City','2027-01-23T15:00Z'],['Arsenal vs Newcastle','2027-01-23T17:30Z'],['Brighton vs Man City','2027-01-23T20:00Z'],['Crystal Palace vs Tottenham','2027-01-24T14:00Z'],['Everton vs Brentford','2027-01-24T14:00Z'],['Nottingham Forest vs Bournemouth','2027-01-24T14:00Z'],['Sunderland vs Coventry','2027-01-24T14:00Z'],['Man United vs Liverpool','2027-01-24T16:30Z'],['Leeds vs Chelsea','2027-01-25T20:00Z'],['Liverpool vs Everton','2027-01-30T12:30Z'],['Aston Villa vs Ipswich Town','2027-01-30T15:00Z'],['Newcastle vs Brighton','2027-01-30T15:00Z'],['Chelsea vs Nottingham Forest','2027-01-30T17:30Z'],['Bournemouth vs Fulham','2027-01-31T14:00Z'],['Coventry vs Leeds','2027-01-31T14:00Z'],['Hull City vs Crystal Palace','2027-01-31T14:00Z'],['Tottenham vs Sunderland','2027-01-31T14:00Z'],['Man City vs Arsenal','2027-01-31T16:30Z'],['Brentford vs Man United','2027-02-01T20:00Z'],['Arsenal vs Liverpool','2027-02-06T15:00Z'],['Brighton vs Hull City','2027-02-06T15:00Z'],['Crystal Palace vs Coventry','2027-02-06T15:00Z'],['Everton vs Newcastle','2027-02-06T15:00Z'],['Fulham vs Man City','2027-02-06T15:00Z'],['Ipswich Town vs Tottenham','2027-02-06T15:00Z'],['Leeds vs Bournemouth','2027-02-06T15:00Z'],['Man United vs Chelsea','2027-02-06T15:00Z'],['Nottingham Forest vs Brentford','2027-02-06T15:00Z'],['Sunderland vs Aston Villa','2027-02-06T15:00Z'],['Aston Villa vs Bournemouth','2027-02-10T20:00Z'],['Coventry vs Liverpool','2027-02-10T20:00Z'],['Crystal Palace vs Brentford','2027-02-10T20:00Z'],['Everton vs Leeds','2027-02-10T20:00Z'],['Fulham vs Nottingham Forest','2027-02-10T20:00Z'],['Hull City vs Sunderland','2027-02-10T20:00Z'],['Ipswich Town vs Arsenal','2027-02-10T20:00Z'],['Man United vs Brighton','2027-02-10T20:00Z'],['Newcastle vs Chelsea','2027-02-10T20:00Z'],['Tottenham vs Man City','2027-02-10T20:00Z'],['Bournemouth vs Crystal Palace','2027-02-20T15:00Z'],['Arsenal vs Fulham','2027-02-20T15:00Z'],['Brentford vs Coventry','2027-02-20T15:00Z'],['Brighton vs Tottenham','2027-02-20T15:00Z'],['Chelsea vs Ipswich Town','2027-02-20T15:00Z'],['Leeds vs Aston Villa','2027-02-20T15:00Z'],['Liverpool vs Hull City','2027-02-20T15:00Z'],['Man City vs Newcastle','2027-02-20T15:00Z'],['Nottingham Forest vs Man United','2027-02-20T15:00Z'],['Sunderland vs Everton','2027-02-20T15:00Z'],['Aston Villa vs Chelsea','2027-02-27T15:00Z'],['Coventry vs Bournemouth','2027-02-27T15:00Z'],['Crystal Palace vs Sunderland','2027-02-27T15:00Z'],['Everton vs Nottingham Forest','2027-02-27T15:00Z'],['Fulham vs Leeds','2027-02-27T15:00Z'],['Hull City vs Man City','2027-02-27T15:00Z'],['Ipswich Town vs Brighton','2027-02-27T15:00Z'],['Man United vs Arsenal','2027-02-27T15:00Z'],['Newcastle vs Brentford','2027-02-27T15:00Z'],['Tottenham vs Liverpool','2027-02-27T15:00Z'],['Bournemouth vs Tottenham','2027-03-03T20:00Z'],['Arsenal vs Crystal Palace','2027-03-03T20:00Z'],['Brentford vs Ipswich Town','2027-03-03T20:00Z'],['Brighton vs Fulham','2027-03-03T20:00Z'],['Chelsea vs Coventry','2027-03-03T20:00Z'],['Leeds vs Hull City','2027-03-03T20:00Z'],['Liverpool vs Aston Villa','2027-03-03T20:00Z'],['Man City vs Everton','2027-03-03T20:00Z'],['Nottingham Forest vs Newcastle','2027-03-03T20:00Z'],['Sunderland vs Man United','2027-03-03T20:00Z'],['Bournemouth vs Newcastle','2027-03-13T15:00Z'],['Aston Villa vs Hull City','2027-03-13T15:00Z'],['Chelsea vs Arsenal','2027-03-13T15:00Z'],['Coventry vs Man City','2027-03-13T15:00Z'],['Crystal Palace vs Fulham','2027-03-13T15:00Z'],['Leeds vs Brighton','2027-03-13T15:00Z'],['Liverpool vs Ipswich Town','2027-03-13T15:00Z'],['Man United vs Everton','2027-03-13T15:00Z'],['Sunderland vs Brentford','2027-03-13T15:00Z'],['Tottenham vs Nottingham Forest','2027-03-13T15:00Z'],['Arsenal vs Sunderland','2027-03-20T15:00Z'],['Brentford vs Bournemouth','2027-03-20T15:00Z'],['Brighton vs Coventry','2027-03-20T15:00Z'],['Everton vs Tottenham','2027-03-20T15:00Z'],['Fulham vs Liverpool','2027-03-20T15:00Z'],['Hull City vs Chelsea','2027-03-20T15:00Z'],['Ipswich Town vs Crystal Palace','2027-03-20T15:00Z'],['Man City vs Man United','2027-03-20T15:00Z'],['Newcastle vs Leeds','2027-03-20T15:00Z'],['Nottingham Forest vs Aston Villa','2027-03-20T15:00Z'],['Bournemouth vs Man City','2027-04-10T14:00Z'],['Aston Villa vs Brighton','2027-04-10T14:00Z'],['Chelsea vs Fulham','2027-04-10T14:00Z'],['Coventry vs Arsenal','2027-04-10T14:00Z'],['Crystal Palace vs Everton','2027-04-10T14:00Z'],['Leeds vs Nottingham Forest','2027-04-10T14:00Z'],['Liverpool vs Newcastle','2027-04-10T14:00Z'],['Man United vs Hull City','2027-04-10T14:00Z'],['Sunderland vs Ipswich Town','2027-04-10T14:00Z'],['Tottenham vs Brentford','2027-04-10T14:00Z'],['Arsenal vs Aston Villa','2027-04-17T14:00Z'],['Brentford vs Leeds','2027-04-17T14:00Z'],['Brighton vs Chelsea','2027-04-17T14:00Z'],['Everton vs Bournemouth','2027-04-17T14:00Z'],['Fulham vs Sunderland','2027-04-17T14:00Z'],['Hull City vs Coventry','2027-04-17T14:00Z'],['Ipswich Town vs Man United','2027-04-17T14:00Z'],['Man City vs Crystal Palace','2027-04-17T14:00Z'],['Newcastle vs Tottenham','2027-04-17T14:00Z'],['Nottingham Forest vs Liverpool','2027-04-17T14:00Z'],['Bournemouth vs Arsenal','2027-04-24T14:00Z'],['Aston Villa vs Coventry','2027-04-24T14:00Z'],['Brentford vs Fulham','2027-04-24T14:00Z'],['Chelsea vs Man City','2027-04-24T14:00Z'],['Everton vs Brighton','2027-04-24T14:00Z'],['Leeds vs Liverpool','2027-04-24T14:00Z'],['Man United vs Crystal Palace','2027-04-24T14:00Z'],['Newcastle vs Ipswich Town','2027-04-24T14:00Z'],['Nottingham Forest vs Sunderland','2027-04-24T14:00Z'],['Tottenham vs Hull City','2027-04-24T14:00Z'],['Arsenal vs Tottenham','2027-05-01T14:00Z'],['Brighton vs Nottingham Forest','2027-05-01T14:00Z'],['Coventry vs Man United','2027-05-01T14:00Z'],['Crystal Palace vs Aston Villa','2027-05-01T14:00Z'],['Fulham vs Everton','2027-05-01T14:00Z'],['Hull City vs Bournemouth','2027-05-01T14:00Z'],['Ipswich Town vs Leeds','2027-05-01T14:00Z'],['Liverpool vs Chelsea','2027-05-01T14:00Z'],['Man City vs Brentford','2027-05-01T14:00Z'],['Sunderland vs Newcastle','2027-05-01T14:00Z'],['Bournemouth vs Man United','2027-05-08T14:00Z'],['Brentford vs Aston Villa','2027-05-08T14:00Z'],['Brighton vs Sunderland','2027-05-08T14:00Z'],['Everton vs Hull City','2027-05-08T14:00Z'],['Fulham vs Ipswich Town','2027-05-08T14:00Z'],['Leeds vs Arsenal','2027-05-08T14:00Z'],['Man City vs Liverpool','2027-05-08T14:00Z'],['Newcastle vs Coventry','2027-05-08T14:00Z'],['Nottingham Forest vs Crystal Palace','2027-05-08T14:00Z'],['Tottenham vs Chelsea','2027-05-08T14:00Z'],['Arsenal vs Nottingham Forest','2027-05-15T14:00Z'],['Aston Villa vs Newcastle','2027-05-15T14:00Z'],['Chelsea vs Everton','2027-05-15T14:00Z'],['Coventry vs Tottenham','2027-05-15T14:00Z'],['Crystal Palace vs Brighton','2027-05-15T14:00Z'],['Hull City vs Fulham','2027-05-15T14:00Z'],['Ipswich Town vs Man City','2027-05-15T14:00Z'],['Liverpool vs Brentford','2027-05-15T14:00Z'],['Man United vs Leeds','2027-05-15T14:00Z'],['Sunderland vs Bournemouth','2027-05-15T14:00Z'],['Bournemouth vs Chelsea','2027-05-23T14:00Z'],['Brentford vs Hull City','2027-05-23T14:00Z'],['Brighton vs Liverpool','2027-05-23T14:00Z'],['Everton vs Arsenal','2027-05-23T14:00Z'],['Fulham vs Coventry','2027-05-23T14:00Z'],['Leeds vs Sunderland','2027-05-23T14:00Z'],['Man City vs Aston Villa','2027-05-23T14:00Z'],['Newcastle vs Crystal Palace','2027-05-23T14:00Z'],['Nottingham Forest vs Ipswich Town','2027-05-23T14:00Z'],['Tottenham vs Man United','2027-05-23T14:00Z'],['Arsenal vs Brighton','2027-05-30T15:00Z'],['Aston Villa vs Tottenham','2027-05-30T15:00Z'],['Chelsea vs Brentford','2027-05-30T15:00Z'],['Coventry vs Nottingham Forest','2027-05-30T15:00Z'],['Crystal Palace vs Leeds','2027-05-30T15:00Z'],['Hull City vs Newcastle','2027-05-30T15:00Z'],['Ipswich Town vs Everton','2027-05-30T15:00Z'],['Liverpool vs Bournemouth','2027-05-30T15:00Z'],['Man United vs Fulham','2027-05-30T15:00Z'],['Sunderland vs Man City','2027-05-30T15:00Z']]);
-add('bola','La Liga','Spanyol',2,[
- ['Atletico Madrid vs Valencia','2026-12-13T13:00Z'],['Deportivo La Coruna vs Athletic Bilbao','2026-12-13T15:15Z'],['Real Sociedad vs Getafe','2026-12-13T17:30Z'],
- ['Real Madrid vs Osasuna','2026-12-13T20:00Z'],['Espanyol vs Celta Vigo','2026-12-14T20:00Z'],['Sevilla vs Racing Santander','2026-12-19T13:00Z'],
- ['Valencia vs Espanyol','2026-12-19T15:15Z'],['Osasuna vs Villarreal','2026-12-19T17:30Z'],['Barcelona vs Real Sociedad','2026-12-19T20:00Z'],
- ['Rayo Vallecano vs Malaga','2026-12-20T13:00Z'],['Celta Vigo vs Atletico Madrid','2026-12-20T15:15Z'],['Alaves vs Elche','2026-12-20T17:30Z'],
- ['Getafe vs Levante','2026-12-20T17:30Z'],['Deportivo La Coruna vs Real Madrid','2026-12-20T20:00Z']]);
-add('bola','Serie A','Italia',2,[
- ['Lazio vs Roma','2026-12-13T11:30Z'],['Inter vs Torino','2026-12-13T14:00Z'],['Parma vs Fiorentina','2026-12-13T17:00Z'],['Napoli vs AC Milan','2026-12-13T19:45Z'],
- ['Atalanta vs Genoa','2026-12-14T17:30Z'],['Juventus vs Monza','2026-12-14T19:45Z'],['Frosinone vs Lazio','2026-12-18T17:30Z'],['Lecce vs Inter','2026-12-18T19:45Z'],
- ['Sassuolo vs Parma','2026-12-19T14:00Z'],['AC Milan vs Como','2026-12-19T17:00Z'],['Roma vs Juventus','2026-12-19T19:45Z']]);
-add('bola','Bundesliga','Jerman',2,[
- ['Mainz vs Freiburg','2026-12-13T14:30Z'],['Hoffenheim vs Bayern Munich','2026-12-13T16:30Z'],['Werder Bremen vs Leverkusen','2026-12-13T18:30Z'],
- ['Bayern Munich vs Werder Bremen','2026-12-18T19:30Z'],['Leverkusen vs Eintracht Frankfurt','2026-12-19T14:30Z'],['Augsburg vs Paderborn','2026-12-19T14:30Z'],
- ['Mainz vs Koln','2026-12-19T14:30Z'],['Elversberg vs Hamburg','2026-12-19T14:30Z'],['RB Leipzig vs Dortmund','2026-12-19T17:30Z'],
- ['Freiburg vs Stuttgart','2026-12-20T14:30Z'],['Union Berlin vs Hoffenheim','2026-12-20T16:30Z'],['Schalke vs Gladbach','2026-12-20T18:30Z']]);
-add('bola','Ligue 1','Prancis',2,[
- ['Lorient vs Lille','2026-12-13T14:00Z'],['Rennes vs Monaco','2026-12-13T16:15Z'],['Lyon vs Marseille','2026-12-13T19:45Z'],
- ['Brest vs Marseille','2027-01-02T16:00Z'],['Lorient vs Auxerre','2027-01-02T20:00Z'],['Monaco vs Nice','2027-01-02T20:00Z'],['Toulouse vs Angers','2027-01-02T20:00Z'],
- ['Troyes vs Rennes','2027-01-02T20:00Z'],['Le Mans vs Lyon','2027-01-03T14:00Z'],['Lille vs Strasbourg','2027-01-03T16:15Z'],['Paris FC vs Le Havre','2027-01-03T16:15Z'],['Lens vs PSG','2027-01-03T19:45Z']]);
 add('bola','Super League','Indonesia',2,[
  ['Java United vs PSM Makassar','2026-12-13T08:30Z'],['PSIM Yogyakarta vs Arema FC','2026-12-13T08:30Z'],['Borneo FC vs Persebaya','2026-12-13T12:00Z'],
  ['Garudayaksa vs Dewa United','2026-12-13T12:00Z'],['Persita vs Bhayangkara','2026-12-14T08:30Z'],['Persik Kediri vs Persijap','2026-12-14T12:00Z'],['Persib vs PSS Sleman','2026-12-14T12:00Z']]);
-add('bola','Liga Champions','Eropa',2,[
- ['Bodo/Glimt vs Atletico Madrid','2027-01-19T17:45Z'],['Galatasaray vs Feyenoord','2027-01-19T17:45Z'],['AEK Athens vs Roma','2027-01-19T20:00Z'],
- ['Aston Villa vs Dortmund','2027-01-19T20:00Z'],['Inter vs Liverpool','2027-01-19T20:00Z'],['Porto vs Slavia Praha','2027-01-19T20:00Z'],['Lille vs Slovan Bratislava','2027-01-19T20:00Z'],
- ['Real Madrid vs LASK','2027-01-19T20:00Z'],['Stuttgart vs Club Brugge','2027-01-19T20:00Z'],['Fenerbahce vs Villarreal','2027-01-20T17:45Z'],['Sabah vs Napoli','2027-01-20T17:45Z'],
- ['Como vs PSG','2027-01-20T20:00Z'],['Man United vs Bayern Munich','2027-01-20T20:00Z'],['RB Leipzig vs Shakhtar','2027-01-20T20:00Z'],['Lens vs Man City','2027-01-20T20:00Z'],
- ['Betis vs Arsenal','2027-01-20T20:00Z'],['Sporting vs Barcelona','2027-01-20T20:00Z'],['Viking vs PSV','2027-01-20T20:00Z']]);
-add('bola','MLS','Amerika Serikat',2,[['Vancouver Whitecaps vs New England Revolution','2026-12-19T02:00Z']]);
-add('bola','Saudi Pro League','Arab Saudi',2,[['Al Riyadh vs Al Hilal','2026-12-21',1],['Al Ittihad vs Al Shabab','2026-12-21',1]]);
 add('basket','NBA','Amerika Serikat',2.5,[
  ['Nets vs Celtics','2026-12-13T20:00Z'],['Thunder vs Raptors','2026-12-13T20:30Z'],['Pacers vs Pistons','2026-12-13T22:00Z'],['Bulls vs Rockets','2026-12-13T23:00Z'],
  ['Spurs vs Clippers','2026-12-14T00:00Z'],['Kings vs Pelicans','2026-12-14T02:00Z'],['Magic vs 76ers','2026-12-15T00:00Z'],['Pistons vs Nets','2026-12-15T00:00Z'],
@@ -61,6 +34,13 @@ add('motogp','MotoGP 2027','Dunia',2,[
  ['GP Thailand · Buriram (5–7 Mar)','2027-03-07',1],['GP Qatar · Lusail (12–14 Mar)','2027-03-14',1],['GP Brasil (2–4 Apr)','2027-04-04',1]]);
 add('ufc','UFC','Amerika Serikat',3,[['UFC Fight Night: Dallas (kartu utama)','2027-01-17T01:00Z']]);
 add('ufc','UFC','Amerika Serikat',3,[['UFC Fight Night: Las Vegas','2027-01-23',1],['UFC 336: Van vs Kape','2027-01-30',1]]);
+/* Jadwal bawaan semua liga sepak bola selain Premier League & Super League: dari fixtures.js (tanpa API) */
+const STATIC_LEAGUES = new Set(typeof FIXTURE_LEAGUES!=='undefined' ? Object.keys(FIXTURE_LEAGUES) : []);
+if(typeof FIXTURE_LEAGUES!=='undefined') Object.entries(FIXTURE_LEAGUES).forEach(([lg,v])=>v.m.forEach(([iso,a,b,tba])=>{
+  MATCHES.push({id:++_id,s:'bola',l:lg,r:v.r,t:b?a+' vs '+b:a,tba:!!tba,u:'',gen:!!v.est && iso.slice(0,10)>=(v.estFrom||'9'),at:Date.parse(iso),d:(tba?12:2)*36e5});
+}));
+function staticNote(l){ const v = typeof FIXTURE_LEAGUES!=='undefined' && FIXTURE_LEAGUES[l];
+  return 'jadwal bawaan musim 2026/27'+(v && v.est ? ' (pasangan laga setelah '+new Date(v.estFrom+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' adalah perkiraan)' : ''); }
 const LEAGUES = {
  bola:['Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
  basket:['NBA','WNBA','NCAA Pria'], f1:['Formula 1 2027'], motogp:['MotoGP 2027'], ufc:['UFC']};
@@ -75,16 +55,11 @@ if(CUSTOM_MODE){
     MATCHES.push({id:++_id,s:sport,l:liga,r:negara,t:judul,tba,u:url||'',at,d:(tba?12:(sport==='basket'?2.5:sport==='ufc'?3:2))*36e5});
   });
 }
-/* ===== Jadwal liga buatan sendiri (jadwal-liga.js): tanpa API, sampai akhir musim 2026/27 ===== */
-const GEN_ON = !CUSTOM_MODE && typeof GEN_FIXTURES!=='undefined';
-if(GEN_ON) GEN_FIXTURES.forEach(g=>MATCHES.push(Object.assign({id:++_id,tba:false,u:'',d:2*36e5},g)));
-const GEN_SET = GEN_ON ? GEN_LEAGUES : new Set();
 const LNOTE = {
- 'MLS':'Kompetisi MLS memasuki akhir musim, jadi pertandingan tinggal sedikit. Jadwal musim baru akan muncul saat dirilis.',
- 'Saudi Pro League':'Liga Saudi libur 24 Desember 2026 sampai 7 Februari 2027 untuk Piala Asia 2027.',
- 'Liga Champions':'Liga Champions lanjut ke putaran berikutnya pada 20 Januari 2027 WIB.',
+ 'MLS':'MLS musim 2027 berformat Sprint Season: tiap tim 14 laga lawan satu konferensi, 19 Februari – 8 Mei 2027, lalu playoff dan final MLS Cup.',
+ 'Saudi Pro League':'Musim 2026/27 berakhir 29 Mei 2027. Piala Asia 2027 diundur ke Desember 2027, jadi liga tetap bergulir di Januari.',
+ 'Liga Champions':'Fase liga selesai 27 Januari 2027, lalu fase gugur sampai final 5 Juni 2027 di Madrid.',
  'Premier League':'Jadwal Premier League 2026/27 sampai 30 Mei 2027.'};
-GEN_SET.forEach(l=>{ const n='Jadwal pekan-pekan berikutnya dibuat otomatis (perkiraan pasangan & jam), bukan jadwal resmi liga.'; LNOTE[l] = LNOTE[l] ? LNOTE[l]+' '+n : n; });
 const NOTE = {
  bola:'Musim liga sedang berjalan; Liga Champions lanjut 20 Januari 2027 WIB.',
  basket:'NBA musim reguler berjalan; jadwal sampai 15 Desember 2026 (UTC).',
@@ -171,12 +146,12 @@ addEventListener('error',e=>{ const i=e.target; if(i && i.tagName==='IMG' && i.c
     const s=document.createElement('span'); s.className='ini'; s.textContent=i.alt; i.replaceWith(s); } },true);
 
 function row(x){
-  const live = isLive(x), tap = (x.s==='bola'||x.s==='basket');   // semua laga bola & basket punya halaman detail
+  const live = isLive(x), tap = (x.s==='bola'||x.s==='basket') && !x.tba && x.t.includes(' vs ');   // semua laga bola & basket punya halaman detail
   return `<div class="match ${live?'live':''}${tap?' tap':''}"${tap?` data-mid="${esc(x.eid||x.id)}" tabindex="0" role="link"`:''}>
     <div class="time">${live?'LIVE':x.tba?'TBA':fmtTime(x.at)}</div>
     ${logosOf(x)}
     <div class="info"><strong>${live?'<span class="badge">LIVE</span>':''}${esc(x.t)}</strong>
-    <span class="muted">${esc([x.l,x.r].filter(Boolean).join(' · '))}</span>${tap?`<span class="hint">${live?'Lihat skor &amp; susunan pemain ›':'Lihat detail &amp; susunan pemain ›'}</span>`:''}</div>
+    <span class="muted">${esc([x.l,x.r].filter(Boolean).join(' · '))}${x.gen?' · perkiraan':''}</span>${tap?`<span class="hint">${live?'Lihat skor &amp; susunan pemain ›':'Lihat detail &amp; susunan pemain ›'}</span>`:''}</div>
     <button class="watch" data-id="${x.id}">Tonton</button></div>`;
 }
 function grouped(list,msg){
@@ -271,7 +246,7 @@ function pageSport(k){
     <div class="chips">${[['all','Semua tanggal'],['today','Hari ini'],['tom','Besok'],['week','Minggu ini'],['next','Minggu depan']].map(([v,t])=>chip(t,`data-d="${v}"`,f.d===v)).join('')}</div>
     <select id="lg" class="sel" aria-label="Pilih liga">${['Semua',...leagues].map(l=>`<option value="${esc(l)}" ${l===f.l?'selected':''}>${l==='Semua'?'Semua liga':esc(l)}</option>`).join('')}</select>
     <p class="muted small">${total} pertandingan${f.l==='Semua'?' dari semua liga':''}</p>
-    ${f.l!=='Semua' && list.length ? `<p class="muted small">Jadwal ${esc(f.l)}: ${all.filter(x=>x.l===f.l).length} laga, ${new Date(Math.min(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} – ${new Date(Math.max(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${FEED_STORE[f.l]&&FEED_STORE[f.l].size?'langsung dari sumber':'jadwal cadangan'+(FEED_ERR[f.l]?' (sumber langsung gagal: '+FEED_ERR[f.l]+')':loadInfo.busy?' (sedang memuat jadwal lengkap…)':FEED_STATE[f.l]==='loading-full'?' (sedang memuat semua tanggal sampai akhir musim…)':' (sumber langsung tidak mengembalikan jadwal)')}</p>`:''}
+    ${f.l!=='Semua' && list.length ? `<p class="muted small">Jadwal ${esc(f.l)}: ${all.filter(x=>x.l===f.l).length} laga, ${new Date(Math.min(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} – ${new Date(Math.max(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${STATIC_LEAGUES.has(f.l)?staticNote(f.l):FEED_STORE[f.l]&&FEED_STORE[f.l].size?'langsung dari sumber':'jadwal cadangan'+(FEED_ERR[f.l]?' (sumber langsung gagal: '+FEED_ERR[f.l]+')':loadInfo.busy?' (sedang memuat jadwal lengkap…)':FEED_STATE[f.l]==='loading-full'?' (sedang memuat semua tanggal sampai akhir musim…)':' (sumber langsung tidak mengembalikan jadwal)')}</p>`:''}
     ${grouped(shown, emptyMsg(k,f,all))}
     <p class="foot small">${loadInfo.busy?'Memuat jadwal lengkap sampai akhir musim… ('+loadInfo.done+'/'+loadInfo.total+' liga)<br>':''}${lastLive?'Jadwal lengkap diperbarui otomatis pukul '+fmtTime(lastLive):(feedFail?'Sumber jadwal blog gagal dimuat ('+feedWhy+'). Menampilkan jadwal cadangan per '+SNAPSHOT+', link Tonton belum per laga.':'Jadwal per '+SNAPSHOT)}</p>`;
 }
@@ -322,7 +297,7 @@ const FULL_LOADS = new Map();
    Pemanggilan yang bersamaan untuk liga yang sama memakai satu proses yang sama. */
 async function loadFullLeague(name){
   const feed=FEEDS.find(x=>x[1]===name);
-  if(!feed) return;
+  if(!feed || STATIC_LEAGUES.has(name)) return;
   if(FULL_LOADS.has(name)) return FULL_LOADS.get(name);
   FEED_STATE[name]='loading-full'; render(true);
   const task=(async()=>{
@@ -405,7 +380,7 @@ const FEEDS = [
  ['basket','WNBA','Amerika Serikat','basketball/wnba',2],['basket','NCAA Pria','Amerika Serikat','basketball/mens-college-basketball',2],
  ['basket','NBA','Amerika Serikat','basketball/nba',2.5],['f1','Formula 1 2027','Dunia','racing/f1',2],['ufc','UFC','Amerika Serikat','mma/ufc',3]];
 const HORIZON = 500;                 // jangkauan penuh untuk semua liga/kompetisi di FEEDS
-loadInfo.total = FEEDS.length;
+loadInfo.total = FEEDS.filter(f=>!STATIC_LEAGUES.has(f[1])).length;
 const ymd = t => new Date(t).toISOString().slice(0,10).replace(/-/g,'');
 const winOf = p => /mens-college/.test(p) ? 10 : /basketball/.test(p) ? 30 : 60;   // lebar potongan (hari)
 function chunksOf(p,from,to){ const w=winOf(p), out=[]; for(let a=from;a<=to;a+=w+1) out.push([a,Math.min(a+w,to)]); return out; }
@@ -487,7 +462,6 @@ async function loadExtra(feed,store,full){
 /* Semua kompetisi di FEEDS menggunakan loader yang sama; full=true meminta seluruh rentang HORIZON. */
 async function loadFeed(feed,full){
   const [s,l,r,p] = feed;
-  if(GEN_SET.has(l)){ FEED_STATE[l]='ok'; return true; }   // jadwal dari jadwal-liga.js, bukan API
   if(!FEED_STATE[l]) FEED_STATE[l]='loading';
   const store = FEED_STORE[l] || (FEED_STORE[l]=new Map());
   // 1) Server /api/schedule (ESPN per hari + SofaScore + TheSportsDB): paling lengkap untuk beberapa minggu ke depan
@@ -543,7 +517,7 @@ async function refresh(){
   const full = refreshN++ % 8 === 0;
   loadInfo.busy = full; loadInfo.done = 0;
   let any = false;
-  await pool(FEEDS.map(f=>async()=>{ const ok = await loadFeed(f,full); if(ok) any = true; loadInfo.done++; renderSoon(); }),3);
+  await pool(FEEDS.filter(f=>!STATIC_LEAGUES.has(f[1])).map(f=>async()=>{ const ok = await loadFeed(f,full); if(ok) any = true; loadInfo.done++; renderSoon(); }),3);
   loadInfo.busy = false;
   if(any) lastLive = Date.now();
   softRender();
