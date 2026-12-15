@@ -92,7 +92,8 @@ function startMatchPoll(x){
     if(d.state==='in'){ clearInterval(matchTick); matchTick = setInterval(tickClock,1000); } else clearInterval(matchTick);
     $('#mbody').dataset.ok = '1';
     $('#mbody').innerHTML = mBody(d);
-    if(d.state!=='post') matchTimer = setTimeout(go, d.state==='in' ? 10000 : 60000);
+    const noLU = !(d.lineups && (d.lineups[0]||d.lineups[1]));
+    if(d.state!=='post' || noLU) matchTimer = setTimeout(go, d.state==='in' ? 10000 : d.state==='post' ? 120000 : 60000);
   };
   matchGo = go;
   matchTimer = setTimeout(go,50);       // tunda: app.js belum selesai dimuat saat halaman dibuka langsung
@@ -116,7 +117,7 @@ function mBody(d){
     `<div class="ev ${e.side?'r':'l'}"><span class="min">${esc(e.min)}</span>${ico(e)}<span>${esc(e.txt)}</span></div>`).join('')}</div>` : '';
   const col = i => {
     const L = d.lineups[i], name = d.teams[i].name;
-    if(!L) return `<div class="mlu"><h3>${esc(name)}</h3><p class="muted small">Susunan pemain belum diumumkan.</p></div>`;
+    if(!L) return `<div class="mlu"><h3>${esc(name)}</h3><p class="muted small">${d.state==='pre'?'Susunan pemain belum diumumkan (biasanya muncul sekitar 1 jam sebelum kickoff).':'Susunan pemain laga ini belum tersedia dari sumber data. Akan dicoba lagi otomatis.'}</p></div>`;
     const st = L.players.filter(o=>o.starter), sub = L.players.filter(o=>!o.starter);
     const li = o => `<li><span class="no">${esc(o.no)}</span><span class="nm">${esc(o.name)}${o.cap?' (C)':''}</span><span class="ps">${esc(o.pos)}</span></li>`;
     return `<div class="mlu"><h3>${esc(name)}</h3>${L.formation?`<p class="muted small">Formasi ${esc(L.formation)}</p>`:''}
