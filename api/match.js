@@ -166,6 +166,10 @@ async function fromEspn(q) {
 }
 
 const hasLU = d => !!(d && d.lineups && (d.lineups[0] || d.lineups[1]));
+/* Super League Indonesia: susunan pemain resmi dari I.League (PDF E-START LIST). Sumber lain (SofaScore dll) sering kosong untuk liga ini. */
+const { ileagueLineup } = require('./_ileague');
+const isIdn = q => /idn\.1/.test(String(q.p || ''));
+const ilArgs = q => ({ home: q.home, away: q.away, at: q.at });
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -177,6 +181,10 @@ module.exports = async (req, res) => {
     const [, name, fn] = order[i];
     try {
       const d = await fn(q);
+      if (q.s === 'bola' && isIdn(q) && !hasLU(d) && Date.now() > (+q.at || 0) - 4 * 36e5) {
+        try { const il = await ileagueLineup(ilArgs(q), norm, same); d.lineups = il.lineups; d.confirmed = true; d.lineupSource = 'ileague'; }
+        catch (e) { d.lineupNote = 'I.League: ' + (e && e.message || 'gagal'); }
+      }
       /* Susunan pemain belum ada di sumber ini (sering terjadi di Super League Indonesia)? Cari ke sumber lain tanpa mengganti skor/kejadian. */
       if (q.s === 'bola' && !hasLU(d) && Date.now() > (+q.at || 0) - 4 * 36e5) {
         const rest = order.slice(i + 1);
@@ -190,6 +198,15 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=10'); res.status(200).json(d); return;
     }
     catch (e) { const m = e && e.message || 'gagal'; if (!/belum diisi|dimatikan|hanya sepak/.test(m)) tried.push(name + ': ' + m); }
+  }
+  if (q.s === 'bola' && isIdn(q)) {
+    try {
+      const il = await ileagueLineup(ilArgs(q), norm, same), now = Date.now(), at = +q.at || now;
+      const state = now < at ? 'pre' : now < at + 2.3 * 36e5 ? 'in' : 'post';
+      res.status(200).json({ id: 'il:' + norm(q.home) + '-' + norm(q.away), source: 'ileague', now, clock: { code: 0, start: 0 }, state, minute: '', detail: state === 'in' ? 'Berlangsung' : '',
+        teams: [{ name: q.home, score: '', logo: '' }, { name: q.away, score: '', logo: '' }], lineups: il.lineups, confirmed: true, events: [], lineupSource: 'ileague', scoreNote: 'skor belum tersedia dari sumber data' });
+      return;
+    } catch (e) { tried.push('I.League: ' + (e && e.message || 'gagal')); }
   }
   res.status(502).json({ error: 'semua sumber gagal (' + tried.join('; ') + ')' });
 };
