@@ -75,11 +75,16 @@ if(CUSTOM_MODE){
     MATCHES.push({id:++_id,s:sport,l:liga,r:negara,t:judul,tba,u:url||'',at,d:(tba?12:(sport==='basket'?2.5:sport==='ufc'?3:2))*36e5});
   });
 }
+/* ===== Jadwal liga buatan sendiri (jadwal-liga.js): tanpa API, sampai akhir musim 2026/27 ===== */
+const GEN_ON = !CUSTOM_MODE && typeof GEN_FIXTURES!=='undefined';
+if(GEN_ON) GEN_FIXTURES.forEach(g=>MATCHES.push(Object.assign({id:++_id,tba:false,u:'',d:2*36e5},g)));
+const GEN_SET = GEN_ON ? GEN_LEAGUES : new Set();
 const LNOTE = {
  'MLS':'Kompetisi MLS memasuki akhir musim, jadi pertandingan tinggal sedikit. Jadwal musim baru akan muncul saat dirilis.',
  'Saudi Pro League':'Liga Saudi libur 24 Desember 2026 sampai 7 Februari 2027 untuk Piala Asia 2027.',
  'Liga Champions':'Liga Champions lanjut ke putaran berikutnya pada 20 Januari 2027 WIB.',
  'Premier League':'Jadwal Premier League 2026/27 sampai 30 Mei 2027.'};
+GEN_SET.forEach(l=>{ const n='Jadwal pekan-pekan berikutnya dibuat otomatis (perkiraan pasangan & jam), bukan jadwal resmi liga.'; LNOTE[l] = LNOTE[l] ? LNOTE[l]+' '+n : n; });
 const NOTE = {
  bola:'Musim liga sedang berjalan; Liga Champions lanjut 20 Januari 2027 WIB.',
  basket:'NBA musim reguler berjalan; jadwal sampai 15 Desember 2026 (UTC).',
@@ -482,6 +487,7 @@ async function loadExtra(feed,store,full){
 /* Semua kompetisi di FEEDS menggunakan loader yang sama; full=true meminta seluruh rentang HORIZON. */
 async function loadFeed(feed,full){
   const [s,l,r,p] = feed;
+  if(GEN_SET.has(l)){ FEED_STATE[l]='ok'; return true; }   // jadwal dari jadwal-liga.js, bukan API
   if(!FEED_STATE[l]) FEED_STATE[l]='loading';
   const store = FEED_STORE[l] || (FEED_STORE[l]=new Map());
   // 1) Server /api/schedule (ESPN per hari + SofaScore + TheSportsDB): paling lengkap untuk beberapa minggu ke depan
