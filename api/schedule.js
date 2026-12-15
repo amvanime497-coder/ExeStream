@@ -160,10 +160,23 @@ function ssDay(sport, iso) {
   if (ssDayCache.size > 80) for (const [kk, v] of ssDayCache) if (now - v.at > 300000) ssDayCache.delete(kk);
   return p;
 }
+/* Batas waktu lunak: liga besar tidak boleh membuat seluruh respons mati (Vercel 30 dtk). Premier League & Super League memakai DL=Infinity = perilaku lama. */
+const raceDL = (pr, dl) => dl === Infinity ? pr : Promise.race([pr, new Promise(r => setTimeout(r, Math.max(1000, dl - Date.now())))]);
+/* Halaman 'laga mendatang' SofaScore diambil bertahap sampai habis (liga 380 laga butuh lebih dari 16 halaman) */
+async function ssPages(tid, sid, max) {
+  const res = [], batch = max === 16 ? 16 : 8;
+  for (let i = 0; i < max; i += batch) {
+    const rs = await Promise.allSettled(Array.from({ length: Math.min(batch, max - i) }, (_, k) => ssGet(`/unique-tournament/${tid}/season/${sid}/events/next/${i + k}`)));
+    res.push(...rs);
+    if (max === 16) break;
+    if (rs.some(r => r.status === 'fulfilled' && (r.value.hasNextPage === false || !(r.value.events || []).length))) break;
+  }
+  return res;
+}
 const ssState = e => { const t = String(((e.status || {}).type) || '').toLowerCase();
   if (/finish|cancel|postpon|abandon|interrupt|walkover|retire/.test(t)) return 'post';
   return t === 'inprogress' ? 'in' : 'pre'; };
-async function sofa(p, days, full) {
+async function sofa(p, days, full, DL = Infinity) {
   const rule = SSRULE[p]; if (!rule) return { out: [], errs: [], ok: false };
   const sport = /^basketball/.test(p) ? 'basketball' : 'football';
   const now = Date.now(), n = Math.min(days, 21), ds = [];
@@ -194,11 +207,11 @@ async function sofa(p, days, full) {
       const tn = e.tournament || {}, ut = tn.uniqueTournament || {};
       if (ut.id && ((rule.name && rule.name.test(ut.name || tn.name || '') && (!rule.cat || rule.cat.test((tn.category || {}).name || ''))) || (rule.ids || []).includes(ut.id))) tids.add(ut.id);
     }
-    await Promise.all([...tids].map(async tid => {
+    await raceDL(Promise.all([...tids].map(async tid => {
       try {
         const se = await ssGet(`/unique-tournament/${tid}/seasons`);
         const sid = ((se.seasons || [])[0] || {}).id; if (!sid) return;
-        const pages = await Promise.allSettled(Array.from({ length: 16 }, (_, i) => ssGet(`/unique-tournament/${tid}/season/${sid}/events/next/${i}`)));
+        const pages = await ssPages(tid, sid, DL === Infinity ? 16 : 60);
         ok = true;
         for (const pg of pages) {
           if (pg.status !== 'fulfilled') { errs.push(pg.reason.message); continue; }
@@ -214,7 +227,7 @@ async function sofa(p, days, full) {
           }
         }
       } catch (e) { errs.push(e.message); }
-    }));
+    })), DL);
   }
   return { out, errs, ok };
 }
@@ -228,7 +241,7 @@ const tsState = (e, at, now) => { const s = String(e.strStatus || '');
   if (/postpon|cancel|abandon|suspend|finish|^ft$|aet|pen|after/i.test(s)) return 'post';
   if (/^(1h|2h|ht|et|live)$|progress|half|extra/i.test(s) && !/not started/i.test(s)) return 'in';
   return at < now - 4 * 36e5 ? 'post' : 'pre'; };
-async function tsdb(p, fwd) {
+async function tsdb(p, fwd, DL = Infinity) {
   const id = IDS[p]; if (!id) return { out: [], errs: [], ok: false };
   const now = Date.now(), d = new Date(now), y = d.getUTCFullYear(), a = d.getUTCMonth() >= 6 ? y : y - 1;
   const season = `${a}-${a + 1}`;
@@ -242,6 +255,7 @@ async function tsdb(p, fwd) {
     const r0 = Math.min(...rounds), seasonName = (all.find(e => e.strSeason) || {}).strSeason || season;
     const full = fwd > 100, last = full ? r0 + 44 : r0 + 2;     // musim penuh: sampai ronde terakhir (berhenti saat ronde kosong)
     for (let r = r0; r <= last; r += 6) {
+      if (Date.now() > DL) break;
       const batch = []; for (let k = r; k < r + 6 && k <= last; k++) batch.push(k);
       const more = await Promise.allSettled(batch.map(k => getJ(`${TSDB}/eventsround.php?id=${id}&r=${k}&s=${encodeURIComponent(seasonName)}`)));
       let got = 0;
@@ -266,7 +280,10 @@ module.exports = async (req, res) => {
     const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
     const p = String(q.p || ''); if (!/^(soccer|basketball)\/[a-z0-9.\-]+$/.test(p)) { res.status(400).json({ error: 'liga tidak valid' }); return; }
     const days = Math.min(Math.max(+q.days || 21, 3), 45), fwd = Math.min(Math.max(+q.fwd || 60, days), 400);
-    const [il, af, es, ss, ts] = await Promise.all([ileague(p, fwd), apiFootball(p, fwd), espnDays(p, days, fwd), sofa(p, days, fwd > 100), tsdb(p, fwd)]);
+    const legacy = p === 'soccer/eng.1' || p === 'soccer/idn.1';          // Premier League & Super League: alur lama, TIDAK diubah
+    const DL = legacy ? Infinity : Date.now() + 17000, E = { out: [], errs: [], ok: false };
+    const soft = pr => legacy ? pr : Promise.race([pr.catch(e => ({ ...E, errs: [(e && e.message) || 'gagal'] })), new Promise(r => setTimeout(() => r({ ...E, errs: ['melebihi batas waktu server'] }), 25000))]);
+    const [il, af, es, ss, ts] = await Promise.all([ileague(p, fwd), apiFootball(p, fwd), soft(espnDays(p, days, fwd)), soft(sofa(p, days, fwd > 100, DL)), soft(tsdb(p, fwd, DL))]);
     const events = il.out.slice();
     af.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
     es.out.forEach(e => { if (!dupOf(events, e.t, e.at)) events.push(e); });
