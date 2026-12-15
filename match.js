@@ -100,6 +100,17 @@ function startMatchPoll(x){
 }
 
 /* ---------- Isi: kejadian + susunan pemain ---------- */
+const STAT_ID = {'ball possession':'Penguasaan bola','possession':'Penguasaan bola','total shots':'Total tembakan','shots':'Total tembakan','shots on target':'Tembakan tepat sasaran','on goal':'Tembakan tepat sasaran','shots on goal':'Tembakan tepat sasaran','corner kicks':'Tendangan sudut','won corners':'Tendangan sudut','fouls':'Pelanggaran','yellow cards':'Kartu kuning','red cards':'Kartu merah','offsides':'Offside','passes':'Operan','total passes':'Operan','saves':'Penyelamatan','goalkeeper saves':'Penyelamatan','expected goals':'xG','expected_goals':'xG'};
+function statBox(d){
+  if(!d.stats || !d.stats.length) return d.state==='pre' ? '' : '<h2>Statistik pertandingan</h2><p class="muted small">Statistik belum tersedia dari sumber data.</p>';
+  const seen = new Set();
+  return '<h2>Statistik pertandingan</h2>' + d.stats.map(s=>{
+    const n = STAT_ID[String(s.n).toLowerCase()] || s.n; if(seen.has(n)) return ''; seen.add(n);
+    const h = parseFloat(s.h)||0, a = parseFloat(s.a)||0, w = h+a ? Math.round(h/(h+a)*100) : 50;
+    return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(s.h)}</b><span class="muted small">${esc(n)}</span><b>${esc(s.a)}</b></div>
+      <div style="height:5px;border-radius:3px;background:#777"><div style="height:5px;border-radius:3px;width:${w}%;background:#e50914"></div></div></div>`;
+  }).join('');
+}
 const lastName = n => { const t=(n||'').trim().split(/\s+/); return t.length>1 && t[t.length-1].length>2 ? t[t.length-1] : (n||''); };
 
 function pitch(L){
@@ -127,7 +138,7 @@ function mBody(d){
   };
   const note = d.confirmed===false && (d.lineups[0]||d.lineups[1]) ? '<p class="muted small">Susunan pemain masih prediksi, belum resmi.</p>' : '';
   const src = d.source==='ileague' ? '<p class="muted small">Sumber data: situs resmi I.League.</p>' : '';
-  return `${ev}<h2>Susunan pemain</h2>${note}<div class="mlus">${col(0)}${col(1)}</div>${src}`;
+  return `${ev}${statBox(d)}<h2>Susunan pemain</h2>${note}<div class="mlus">${col(0)}${col(1)}</div>${src}`;
 }
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
