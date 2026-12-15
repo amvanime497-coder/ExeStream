@@ -37,12 +37,12 @@ add('ufc','UFC','Amerika Serikat',3,[['UFC Fight Night: Las Vegas','2027-01-23',
 /* Jadwal bawaan semua liga sepak bola selain Premier League & Super League: dari fixtures.js (tanpa API) */
 const STATIC_LEAGUES = new Set(typeof FIXTURE_LEAGUES!=='undefined' ? Object.keys(FIXTURE_LEAGUES) : []);
 if(typeof FIXTURE_LEAGUES!=='undefined') Object.entries(FIXTURE_LEAGUES).forEach(([lg,v])=>v.m.forEach(([iso,a,b,tba])=>{
-  MATCHES.push({id:++_id,s:'bola',l:lg,r:v.r,t:b?a+' vs '+b:a,tba:!!tba,u:'',p:v.p,gen:!!v.est && iso.slice(0,10)>=(v.estFrom||'9'),at:Date.parse(iso),d:(tba?12:2)*36e5});
+  MATCHES.push({id:++_id,s:'bola',l:lg,r:v.r,t:b?a+' vs '+b:a,tba:!!tba,u:'',gen:!!v.est && iso.slice(0,10)>=(v.estFrom||'9'),at:Date.parse(iso),d:(tba?12:2)*36e5});
 }));
 function staticNote(l){ const v = typeof FIXTURE_LEAGUES!=='undefined' && FIXTURE_LEAGUES[l];
   return 'jadwal bawaan musim 2026/27'+(v && v.est ? ' (pasangan laga setelah '+new Date(v.estFrom+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' adalah perkiraan)' : ''); }
 const LEAGUES = {
- bola:['Premier League','EFL Cup','FA Cup','La Liga','Copa del Rey','Serie A','Coppa Italia','Bundesliga','DFB-Pokal','Ligue 1','Coupe de France','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
+ bola:['Premier League','La Liga','Serie A','Bundesliga','Ligue 1','Liga Champions','Liga Europa','Liga Konferensi','Super League','MLS','Saudi Pro League','Eredivisie','Liga Portugal','Super Lig Turki','Brasileirao','Liga Argentina','Liga MX','J1 League','A-League','Championship'],
  basket:['NBA','WNBA','NCAA Pria'], f1:['Formula 1 2027'], motogp:['MotoGP 2027'], ufc:['UFC']};
 /* ===== Jadwal kustom dari data.js (kalau diisi, menggantikan jadwal bawaan) ===== */
 const CUSTOM_MODE = typeof CUSTOM_SCHEDULE!=='undefined' && CUSTOM_SCHEDULE.length>0;
@@ -248,7 +248,7 @@ function pageSport(k){
     <p class="muted small">${total} pertandingan${f.l==='Semua'?' dari semua liga':''}</p>
     ${f.l!=='Semua' && list.length ? `<p class="muted small">Jadwal ${esc(f.l)}: ${all.filter(x=>x.l===f.l).length} laga, ${new Date(Math.min(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} – ${new Date(Math.max(...all.filter(x=>x.l===f.l).map(x=>x.at))).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})} · ${STATIC_LEAGUES.has(f.l)?staticNote(f.l):FEED_STORE[f.l]&&FEED_STORE[f.l].size?'langsung dari sumber':'jadwal cadangan'+(FEED_ERR[f.l]?' (sumber langsung gagal: '+FEED_ERR[f.l]+')':loadInfo.busy?' (sedang memuat jadwal lengkap…)':FEED_STATE[f.l]==='loading-full'?' (sedang memuat semua tanggal sampai akhir musim…)':' (sumber langsung tidak mengembalikan jadwal)')}</p>`:''}
     ${grouped(shown, emptyMsg(k,f,all))}
-    <p class="foot small">${loadInfo.busy && f.l!=='Semua' && !STATIC_LEAGUES.has(f.l)?'Memuat jadwal lengkap sampai akhir musim…<br>':''}${lastLive?'Jadwal lengkap diperbarui otomatis pukul '+fmtTime(lastLive):(feedFail?'Sumber jadwal blog gagal dimuat ('+feedWhy+'). Menampilkan jadwal cadangan per '+SNAPSHOT+', link Tonton belum per laga.':'Jadwal per '+SNAPSHOT)}</p>`;
+    <p class="foot small">${loadInfo.busy?'Memuat jadwal lengkap sampai akhir musim… ('+loadInfo.done+'/'+loadInfo.total+' liga)<br>':''}${lastLive?'Jadwal lengkap diperbarui otomatis pukul '+fmtTime(lastLive):(feedFail?'Sumber jadwal blog gagal dimuat ('+feedWhy+'). Menampilkan jadwal cadangan per '+SNAPSHOT+', link Tonton belum per laga.':'Jadwal per '+SNAPSHOT)}</p>`;
 }
 function leaguesOf(k){ return [...new Set([...(LEAGUES[k]||[]), ...MATCHES.filter(x=>x.s===k).map(x=>x.l)])]; }
 function pageProfile(){
@@ -362,6 +362,20 @@ function openPlayer(id){
   if(u) window.open(u,'_blank','noopener');
 }
 
+/* Super League: tampilkan dulu jadwal yang tersimpan dari kunjungan sebelumnya, lalu diperbarui di belakang layar */
+const SL_CACHE = 'superleague-v1';
+if(!(typeof CUSTOM_SCHEDULE!=='undefined' && CUSTOM_SCHEDULE.length)){
+  try{
+    const rows = JSON.parse(localStorage.getItem(SL_CACHE)||'[]').filter(x=>x.at+x.d>Date.now());
+    if(rows.length){
+      const map = FEED_STORE['Super League'] = new Map();
+      for(let i=MATCHES.length-1;i>=0;i--) if(MATCHES[i].l==='Super League') MATCHES.splice(i,1);
+      rows.forEach(x=>{ x.id=++_id; map.set(x.eid,x); MATCHES.push(x); });
+      FEED_STATE['Super League']='ok';
+    }
+  }catch(e){}
+}
+
 render();
 
 /* ===== Pembaruan otomatis: JADWAL LENGKAP SAMPAI AKHIR MUSIM =====
@@ -469,7 +483,7 @@ async function loadFeed(feed,full){
   let espnOk = srv>0;
   // 2) Jadwal musim penuh langsung dari ESPN (rentang tanggal, seperti Premier League): SELALU dijalankan saat muat penuh
   //    supaya semua liga (Super League, J1, MLS, Saudi, dll) lengkap sampai akhir musim; saat muat ringan hanya jika server kosong.
-  if(full || !srv){
+  if(!srv || (full && p!=='soccer/idn.1')){
     const lists = await pool(chunksOf(p,-1,full?HORIZON:21).map(([a,b])=>()=>fetchRange(p,a,b)),4);
     if(lists.some(x=>x!==null)) espnOk = true;
     lists.forEach(ev=>(ev||[]).forEach(e=>{
@@ -497,6 +511,10 @@ async function loadFeed(feed,full){
   if(liveRows.length && liveRows.length>=fallback.length){
     for(let i=MATCHES.length-1;i>=0;i--) if(MATCHES[i].s===s && MATCHES[i].l===l && !MATCHES[i].eid) MATCHES.splice(i,1);
   }
+  if(p==='soccer/idn.1' && liveRows.length){
+    for(let i=MATCHES.length-1;i>=0;i--) if(MATCHES[i].l===l && MATCHES[i].eid) MATCHES.splice(i,1);
+    try{ localStorage.setItem(SL_CACHE,JSON.stringify(liveRows)); }catch(e){}
+  }
   liveRows.forEach(x=>{
     const duplicate=MATCHES.some(y=>y.s===s && y.l===l && sameFixture(y,x));
     if(!duplicate) MATCHES.push(x);
@@ -517,7 +535,7 @@ async function refresh(){
   const full = refreshN++ % 8 === 0;
   loadInfo.busy = full; loadInfo.done = 0;
   let any = false;
-  await pool(FEEDS.filter(f=>!STATIC_LEAGUES.has(f[1])).map(f=>async()=>{ const ok = await loadFeed(f,full); if(ok) any = true; loadInfo.done++; renderSoon(); }),3);
+  await pool(FEEDS.filter(f=>!STATIC_LEAGUES.has(f[1])).sort((a,b)=>(b[3]==='soccer/idn.1')-(a[3]==='soccer/idn.1')).map(f=>async()=>{ const ok = await loadFeed(f,full); if(ok) any = true; loadInfo.done++; renderSoon(); }),3);
   loadInfo.busy = false;
   if(any) lastLive = Date.now();
   softRender();
