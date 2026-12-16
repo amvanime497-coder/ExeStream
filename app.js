@@ -356,17 +356,39 @@ const STOP = new Set(['fc','afc','cf','sc','club','the','de','city','united','re
 const tok = n => String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>w==='man'?'manchester':w==='utd'?'united':w);
 const sameTeam = (a,b) => { const ta=tok(a), tb=tok(b); if(ta.join(' ')===tb.join(' ')) return true;
   const ka=ta.filter(w=>w.length>=4&&!STOP.has(w)), kb=tb.filter(w=>w.length>=4&&!STOP.has(w)); return ka.some(w=>kb.includes(w)); };
-function blogLink(x){
-  const p = x.t.split(' vs '); if(p.length!==2) return '';
-  const hit = SHEET_MATCHES.find(b => b.u && Math.abs(b.at-x.at)<36e5*30 && (()=>{ const q=b.t.split(' vs '); return q.length===2 && ((sameTeam(p[0],q[0]) && sameTeam(p[1],q[1])) || (sameTeam(p[0],q[1]) && sameTeam(p[1],q[0]))); })());
-  return hit ? hit.u : '';
+function blogHit(x){
+  const p = x.t.split(' vs '); if(p.length!==2) return null;
+  return SHEET_MATCHES.find(b => b.u && Math.abs(b.at-x.at)<36e5*30 && (()=>{ const q=b.t.split(' vs '); return q.length===2 && ((sameTeam(p[0],q[0]) && sameTeam(p[1],q[1])) || (sameTeam(p[0],q[1]) && sameTeam(p[1],q[0]))); })()) || null;
 }
-function openPlayer(id){
-  const x = MATCHES.find(v=>v.id===id); if(!x) return;
+function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
+/* Daftar server untuk satu laga (dari blog); kalau cuma ada satu link, langsung dibuka tanpa menu */
+function serversOf(x){
+  const h = x.v ? x : blogHit(x);
+  return h && h.v && h.v.length ? h.v : [];
+}
+function openLink(x,u){
   history.unshift({t:x.t,l:x.l,s:x.s,ts:Date.now()});
   history = history.slice(0,100); store.set('history',history);
-  const u = linkOf(x);
   if(u) window.open(u,'_blank','noopener');
+}
+function pickServer(x,list){
+  closeServers();
+  const d = document.createElement('div'); d.id = 'srv';
+  d.innerHTML = `<div class="srv-box" role="dialog" aria-label="Pilih server"><div class="srv-head"><b>Pilih server</b><button class="srv-x" aria-label="Tutup">✕</button></div>
+    <p class="muted small">${esc(x.t)}</p>
+    <div class="srv-list">${list.map((v,i)=>`<button class="srv-i" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div></div>`;
+  d.addEventListener('click',e=>{
+    if(e.target===d || e.target.closest('.srv-x')) return closeServers();
+    const b = e.target.closest('.srv-i'); if(b){ const v = list[+b.dataset.i]; closeServers(); openLink(x,v.u); }
+  });
+  document.body.appendChild(d);
+}
+function closeServers(){ const d = document.getElementById('srv'); if(d) d.remove(); }
+function openPlayer(id){
+  const x = MATCHES.find(v=>v.id===id); if(!x) return;
+  const list = serversOf(x);
+  if(list.length>1) return pickServer(x,list);
+  openLink(x, list.length ? list[0].u : linkOf(x));
 }
 
 /* Super League: tampilkan dulu jadwal yang tersimpan dari kunjungan sebelumnya, lalu diperbarui di belakang layar */
@@ -584,6 +606,10 @@ function sportOf(r){
   if(/voli|volley|badminton|tenis|tennis|futsal|rugby|cricket|baseball/.test(t)) return null;
   return 'bola';
 }
+function allLinks(raw){
+  let ls = []; try{ ls = typeof raw==='string' ? JSON.parse(raw||'[]') : (raw||[]); }catch(e){}
+  return ls.filter(l=>l && l.url).map(l=>({n:String(l.text||'').trim()||'Server',u:l.url}));
+}
 function freeLink(raw){
   let ls = []; try{ ls = typeof raw==='string' ? JSON.parse(raw||'[]') : (raw||[]); }catch(e){}
   ls = ls.filter(l=>l && l.url);
@@ -606,7 +632,7 @@ function rowToMatch(r){
   const cat = String(r.category||'').trim(), pm = cat.match(/\(([^)]+)\)\s*$/);
   const t1 = String(r.team1||'').trim(), t2 = String(r.team2||'').trim();
   const title = (t1&&t2) ? t1+' vs '+t2 : String(r.title||t1||t2).trim(); if(!title) return null;
-  return {s:k,l:canonLeague((pm?cat.replace(pm[0],''):cat).trim()||'Lainnya',k),r:pm?pm[1]:'',t:title,tba:false,u:freeLink(r.links),at,d:(k==='basket'?2.5:k==='ufc'?3:2)*36e5};
+  return {s:k,l:canonLeague((pm?cat.replace(pm[0],''):cat).trim()||'Lainnya',k),r:pm?pm[1]:'',t:title,tba:false,u:freeLink(r.links),v:allLinks(r.links),at,d:(k==='basket'?2.5:k==='ufc'?3:2)*36e5};
 }
 async function loadSheet(){
   const c = new AbortController(), to = setTimeout(()=>c.abort(),10000);
