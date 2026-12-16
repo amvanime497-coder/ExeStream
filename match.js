@@ -150,7 +150,7 @@ function openTasriadiFrame(url){
   pl.dataset.cur = 'tasriadi';
   pl.innerHTML = `<div class="mpbar"><span>Halaman asli Tasriadi Bola</span><button type="button" class="btn2" id="mclose-tasriadi">Tutup</button></div>
     <iframe title="Halaman Tasriadi Bola" src="${esc(parsed.href)}"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-downloads"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads"
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
       allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   pl.scrollIntoView({behavior:'smooth',block:'start'});
