@@ -108,9 +108,10 @@ async function loadServerTarget(url, label, depth=0){
      target.pathname==='/p/match3.html'){
     pl.hidden=false;
     pl.dataset.cur='tasriadi';
+    const proxied = '/api/tasriadi?url=' + encodeURIComponent(target.href);
     pl.innerHTML=`<iframe title="Tasriadi — ${esc(label||'Link Gratis')}"
-      src="${esc(target.href)}"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads"
+      src="${esc(proxied)}"
+      sandbox="allow-scripts allow-forms allow-popups allow-presentation allow-downloads"
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
       allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"
       style="display:block;width:100%;height:85vh;min-height:680px;border:0;background:#fff"></iframe>
