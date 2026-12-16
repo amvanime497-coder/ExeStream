@@ -30,12 +30,10 @@ function pageMatch(x){
   return `<div id="mwrap">
     <a class="mback" href="#${esc(x.s)}">← Kembali</a>
     <div id="mhead">${mHead(x,null)}</div>
+    <div id="mplayer" hidden></div>
     <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
-    <section id="live-stream" aria-label="Live streaming">
-      <div id="msrv"></div>
-      <div id="mplayer" hidden></div>
-    </section>
-    <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
+    <div id="msrv"></div>
+    <button class="mwatch" id="mwatch">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
   </div>`;
 }
 
@@ -80,23 +78,31 @@ function renderSrv(){
   const list = serversOf(x);
   const key = JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
   if(el.dataset.k===key) return; el.dataset.k = key;
-  // Player dan pilihan server tetap ditampilkan selama link server tersedia,
-  // tidak bergantung pada apakah API skor berhasil mengenali status LIVE.
-  if(pl){ pl.hidden = !list.length; if(!pl.hidden && !pl.dataset.on){ pl.dataset.on = '1'; pl.innerHTML = '<div class="mph">⚠️ Silakan pilih server yang tersedia di bawah ini ⚠️</div>'; } }
+  // Pilihan server dan layar tersedia sebelum kickoff maupun saat pertandingan live.
+  if(pl){
+    pl.hidden = !list.length;
+    if(!pl.hidden && !pl.dataset.on){
+      pl.dataset.on = '1';
+      pl.innerHTML = '<div class="mph">Pilih server di bawah untuk memuat tayangan di layar ini.</div>';
+    }
+    if(!list.length){ pl.dataset.on=''; pl.dataset.cur=''; pl.innerHTML=''; }
+  }
   el.innerHTML = list.length
     ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
     : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>${srvDebug()}`;
 }
-/* Pilih server: selalu coba putar di iframe halaman ini, tanpa membuka tab baru. */
+/* Klik server selalu memuat URL server di iframe halaman ini; tidak membuka tab/blog baru.
+   Catatan: jika URL sumber adalah halaman pemberitahuan atau menolak iframe, aplikasi tidak
+   dapat mengubahnya menjadi video atau melewati pembatasan dari penyedia sumber. */
 function playServer(i){
-  const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer'); if(!v || !pl) return;
-  let url; try { url = new URL(v.u, location.href); } catch(e) { return; }
-  if(!['http:','https:'].includes(url.protocol)) return;
+  const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer');
+  if(!v || !pl) return;
   if(pl.dataset.cur===String(i)) return;
+  if(!pl.dataset.logged){ pl.dataset.logged = '1'; openLink(x,''); }
   pl.hidden = false;
-  pl.dataset.cur = i;
-  pl.innerHTML = `<iframe src="${esc(url.href)}" title="${esc(v.n)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
-    <div class="mpbar"><span>${esc(v.n)}</span><a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">Layar kosong? Buka di tab baru</a></div>`;
+  pl.dataset.cur = String(i);
+  pl.innerHTML = `<iframe title="${esc(v.n)}" src="${esc(v.u)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe>
+    <div class="mpbar"><span>${esc(v.n)}</span><span>Jika yang tampil hanya halaman informasi, berarti URL server bukan URL pemutar video.</span></div>`;
   document.querySelectorAll('.msrv-i').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
   pl.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -187,3 +193,6 @@ function mBody(d){
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
 document.addEventListener('click',e=>{ const b = e.target.closest('.msrv-i'); if(b && matchX) playServer(+b.dataset.i); });
+
+// Tombol Tonton pada halaman detail mengarahkan ke daftar server di halaman yang sama.
+document.addEventListener('click',e=>{ if(e.target.closest('#mwatch')){ e.preventDefault(); const el=$('#msrv'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } });
