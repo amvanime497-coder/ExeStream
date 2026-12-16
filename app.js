@@ -351,11 +351,20 @@ $('#app').addEventListener('click',e=>{
 
 /* ===== Tombol Tonton: langsung masuk ke halaman siaran (link diatur di data.js) ===== */
 const norm = t => String(t).toLowerCase().replace(/\s+/g,' ').trim();
+const TASRIADI_HOME = (typeof BLOG_URL!=='undefined' && BLOG_URL) || 'https://www.linktasriadi.com/';
+function isOldTasriadiUrl(value){
+  try { return /(^|\\.)blogspot\\.com$/i.test(new URL(value).hostname) && /tasriadi/i.test(new URL(value).hostname); }
+  catch (_) { return false; }
+}
+function currentTasriadiUrl(value){
+  // URL Blogspot lama sudah menampilkan pemberitahuan tidak aktif; arahkan ke domain baru.
+  return value && isOldTasriadiUrl(value) ? TASRIADI_HOME : (value || '');
+}
 function linkOf(x){
   const m = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
   const hit = Object.keys(m).find(k => norm(k)===norm(x.t));
-  // Tidak pernah fallback ke halaman blog umum: hanya URL server yang terkait laga.
-  return x.u || (hit && m[hit]) || blogLink(x) || '';
+  const candidate = (x && x.u) || (hit && m[hit]) || blogLink(x) || '';
+  return currentTasriadiUrl(candidate) || TASRIADI_HOME;
 }
 /* Cocokkan laga otomatis (dari jadwal liga) dengan laga di blog lewat nama tim, supaya link GRATIS-nya ikut */
 let SHEET_MATCHES = [];
@@ -372,9 +381,14 @@ function blogHit(x){
 function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
 /* Daftar server untuk satu laga dari blog. */
 function serversOf(x){
-  if(x && Array.isArray(x.v) && x.v.length) return x.v;
   const h = blogHit(x);
-  return h && Array.isArray(h.v) ? h.v : [];
+  const raw = (x && Array.isArray(x.v) && x.v.length) ? x.v :
+    (h && Array.isArray(h.v) ? h.v : []);
+  // Pertahankan server khusus yang masih aktif; tautan Blogspot Tasriadi lama
+  // diganti ke beranda domain baru. Jika belum ada data per laga, tetap sediakan
+  // satu pintu masuk Tasriadi untuk SEMUA pertandingan, bukan hanya satu tim.
+  const current = raw.map((v,i)=>({...v, u:currentTasriadiUrl(v.u)})).filter(v=>v.u);
+  return current.length ? current : [{n:'Link Gratis (Tasriadi Bola) — Situs Terbaru',u:TASRIADI_HOME}];
 }
 function openLink(x,u){
   // Fungsi ini hanya mencatat riwayat. URL server tidak pernah dibuka di tab/jendela baru.
