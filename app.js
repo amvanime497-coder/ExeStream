@@ -634,17 +634,27 @@ function rowToMatch(r){
   const title = (t1&&t2) ? t1+' vs '+t2 : String(r.title||t1||t2).trim(); if(!title) return null;
   return {s:k,l:canonLeague((pm?cat.replace(pm[0],''):cat).trim()||'Lainnya',k),r:pm?pm[1]:'',t:title,tba:false,u:freeLink(r.links),v:allLinks(r.links),at,d:(k==='basket'?2.5:k==='ufc'?3:2)*36e5};
 }
+let sheetWhy = '';
+async function fetchFeed(signal){
+  try{ const r = await fetch(SHEET,{signal}); if(r.ok) return r; sheetWhy = 'langsung: HTTP '+r.status; }
+  catch(e){ sheetWhy = 'langsung: diblokir browser/CORS atau tidak ada internet'; }
+  /* cadangan: lewat server sendiri (/api/feed) */
+  try{ const r = await fetch('/api/feed',{signal}); if(r.ok) return r; sheetWhy += ' | lewat server: HTTP '+r.status; }
+  catch(e){ sheetWhy += ' | lewat server: tidak bisa terhubung'; }
+  throw sheetWhy;
+}
 async function loadSheet(){
-  const c = new AbortController(), to = setTimeout(()=>c.abort(),10000);
+  const c = new AbortController(), to = setTimeout(()=>c.abort(),12000);
   try{
-    let res; try{ res = await fetch(SHEET,{signal:c.signal}); }catch(e){ throw 'tidak bisa terhubung (diblokir browser/CORS atau tidak ada internet)'; }
-    if(!res.ok) throw 'server membalas HTTP '+res.status;
-    const j = await res.json(); const rows = Array.isArray(j) ? j : (j.data||j.rows||[]);
-    const ms = rows.map(rowToMatch).filter(Boolean); if(!ms.length) throw 'data terbaca tetapi tidak ada laga yang cocok';
-    SHEET_MATCHES = ms; syncBlog();
+    const res = await fetchFeed(c.signal);
+    let j; try{ j = await res.json(); }catch(e){ throw 'data bukan JSON yang valid'; }
+    const rows = Array.isArray(j) ? j : (j.data||j.rows||[]);
+    const ms = rows.map(rowToMatch).filter(Boolean);
+    if(!ms.length) throw 'data terbaca ('+rows.length+' baris) tetapi tidak ada laga yang cocok. Kolom pertama: '+Object.keys(rows[0]||{}).join(', ');
+    SHEET_MATCHES = ms; syncBlog(); sheetWhy = '';
     if(FROM_BLOG){ MATCHES.length = 0; Object.keys(LEAGUES).forEach(k=>LEAGUES[k]=[]); ms.forEach(x=>{ x.id=++_id; MATCHES.push(x); }); lastLive = Date.now(); }
     feedFail = false;
-  }catch(e){ if(FROM_BLOG && !lastLive){ feedFail = true; feedWhy = typeof e==='string' ? e : 'data bukan JSON yang valid'; } }
+  }catch(e){ sheetWhy = typeof e==='string' ? e : 'data bukan JSON yang valid'; if(FROM_BLOG && !lastLive){ feedFail = true; feedWhy = sheetWhy; } }
   finally{ clearTimeout(to); }
   softRender();
 }
