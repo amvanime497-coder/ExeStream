@@ -101,19 +101,20 @@ async function loadServerTarget(url, label, depth=0){
   try { target = new URL(url, location.href); }
   catch (_) { pl.hidden=false; pl.innerHTML='<div class="mph">URL server tidak valid.</div>'; return; }
 
-  // Domain baru Tasriadi adalah situs/blog utuh. Muat langsung agar navigasi
-  // internalnya berjalan di iframe; jangan di-scrape atau diubah menjadi player.
-  if(target.hostname === 'linktasriadi.com' || target.hostname.endsWith('.linktasriadi.com')){
-    if(!['http:','https:'].includes(target.protocol)){
-      pl.hidden=false; pl.innerHTML='<div class="mph">URL Tasriadi harus menggunakan HTTP atau HTTPS.</div>'; return;
-    }
-    pl.hidden = false;
-    pl.dataset.cur = 'tasriadi';
-    pl.innerHTML = `<iframe title="Link Tasriadi — ${esc(label||'Situs Terbaru')}" src="${esc(target.href)}"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-downloads"
+  // Halaman match3 adalah halaman HTML interaktif dengan daftar server Tasriadi,
+  // bukan URL video. Muat utuh di iframe agar tombol pilih server milik sumber
+  // yang menjalankan navigasi di dalam halaman sumber.
+  if(target.hostname==='heylinktasriadibola2.blogspot.com' &&
+     target.pathname==='/p/match3.html'){
+    pl.hidden=false;
+    pl.dataset.cur='tasriadi';
+    pl.innerHTML=`<iframe title="Tasriadi — ${esc(label||'Link Gratis')}"
+      src="${esc(target.href)}"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads"
       allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-      loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <div class="mpbar"><span>${esc(label||'Link Tasriadi — Situs Terbaru')}</span><span>Ditampilkan di dalam ExeStream.</span></div>`;
+      allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"
+      style="display:block;width:100%;height:85vh;min-height:680px;border:0;background:#fff"></iframe>
+      <div class="mpbar"><span>${esc(label||'Link Gratis (Tasriadi Bola)')}</span><span>Ditampilkan di dalam ExeStream.</span></div>`;
     return;
   }
   pl.hidden = false;
