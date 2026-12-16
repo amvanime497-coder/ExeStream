@@ -193,3 +193,12 @@ body.onb-open{overflow:hidden}
 .mpbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--surface);font-size:.85rem}
 .mpbar a{color:var(--red)}
 .srv-i.on{border-color:var(--red);background:var(--surface)}
+
+/* Halaman sumber Tasriadi utuh di dalam detail pertandingan ExeStream */
+#mplayer.tasriadi-frame{overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+#mplayer.tasriadi-frame iframe{display:block;width:100%;height:min(82vh,1000px);min-height:620px;aspect-ratio:auto;border:0;background:#fff}
+#mplayer.tasriadi-frame .mpbar{align-items:center}
+#mplayer.tasriadi-frame .mpbar .btn2{margin:0}
+@media(max-width:600px){
+  #mplayer.tasriadi-frame iframe{height:78vh;min-height:520px}
+}
