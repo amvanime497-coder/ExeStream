@@ -351,20 +351,27 @@ $('#app').addEventListener('click',e=>{
 
 /* ===== Tombol Tonton: langsung masuk ke halaman siaran (link diatur di data.js) ===== */
 const norm = t => String(t).toLowerCase().replace(/\s+/g,' ').trim();
-const TASRIADI_HOME = (typeof BLOG_URL!=='undefined' && BLOG_URL) || 'https://www.linktasriadi.com/';
-function isOldTasriadiUrl(value){
-  try { return /(^|\\.)blogspot\\.com$/i.test(new URL(value).hostname) && /tasriadi/i.test(new URL(value).hostname); }
-  catch (_) { return false; }
+function tasriadiSlugTeam(name){
+  return String(name||'')
+    .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
+    .toLowerCase()
+    .replace(/\\b(fc|afc|cf|sc|club)\\b/g,' ')
+    .replace(/[^a-z0-9]+/g,'-')
+    .replace(/^-+|-+$/g,'');
 }
-function currentTasriadiUrl(value){
-  // URL Blogspot lama sudah menampilkan pemberitahuan tidak aktif; arahkan ke domain baru.
-  return value && isOldTasriadiUrl(value) ? TASRIADI_HOME : (value || '');
+function tasriadiMatchUrl(x){
+  const sides = String(x && x.t || '').split(/\\s+vs\\s+/i);
+  if(sides.length!==2) return '';
+  const slug = sides.map(tasriadiSlugTeam).filter(Boolean).join('-vs-');
+  if(!slug) return '';
+  return 'https://heylinktasriadibola2.blogspot.com/p/match3.html?slug='+
+    encodeURIComponent(slug)+'&live='+Date.now();
 }
 function linkOf(x){
   const m = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
   const hit = Object.keys(m).find(k => norm(k)===norm(x.t));
-  const candidate = (x && x.u) || (hit && m[hit]) || blogLink(x) || '';
-  return currentTasriadiUrl(candidate) || TASRIADI_HOME;
+  return (x && x.s==='bola' ? tasriadiMatchUrl(x) : '') ||
+    x.u || (hit && m[hit]) || blogLink(x) || '';
 }
 /* Cocokkan laga otomatis (dari jadwal liga) dengan laga di blog lewat nama tim, supaya link GRATIS-nya ikut */
 let SHEET_MATCHES = [];
@@ -381,14 +388,15 @@ function blogHit(x){
 function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
 /* Daftar server untuk satu laga dari blog. */
 function serversOf(x){
+  // Untuk semua laga sepak bola, buka halaman match3 Tasriadi yang memuat
+  // daftar server asli milik Tasriadi. Jangan arahkan ke beranda generik.
+  if(x && x.s==='bola'){
+    const url = tasriadiMatchUrl(x);
+    return url ? [{n:'Link Gratis (Tasriadi Bola)',u:url}] : [];
+  }
+  if(x && Array.isArray(x.v) && x.v.length) return x.v;
   const h = blogHit(x);
-  const raw = (x && Array.isArray(x.v) && x.v.length) ? x.v :
-    (h && Array.isArray(h.v) ? h.v : []);
-  // Pertahankan server khusus yang masih aktif; tautan Blogspot Tasriadi lama
-  // diganti ke beranda domain baru. Jika belum ada data per laga, tetap sediakan
-  // satu pintu masuk Tasriadi untuk SEMUA pertandingan, bukan hanya satu tim.
-  const current = raw.map((v,i)=>({...v, u:currentTasriadiUrl(v.u)})).filter(v=>v.u);
-  return current.length ? current : [{n:'Link Gratis (Tasriadi Bola) — Situs Terbaru',u:TASRIADI_HOME}];
+  return h && Array.isArray(h.v) ? h.v : [];
 }
 function openLink(x,u){
   // Fungsi ini hanya mencatat riwayat. URL server tidak pernah dibuka di tab/jendela baru.
