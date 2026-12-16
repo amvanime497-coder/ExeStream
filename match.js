@@ -70,7 +70,7 @@ function failBox(msg){
 function srvDebug(){
   const b = (typeof SHEET_MATCHES!=='undefined' && SHEET_MATCHES) || [];
   const rows = b.filter(r=>/persija|madura|vs/i.test(r.t)).slice(0,6);
-  return `<p class="muted small">Data blog terbaca: ${b.length} laga, ${b.filter(r=>r.v&&r.v.length).length} punya server.${b.length?'':' (Data blog belum termuat / gagal diambil.)'}</p>`
+  return `<p class="muted small">Data blog terbaca: ${b.length} laga, ${b.filter(r=>r.v&&r.v.length).length} punya server.${b.length?'':' Alasan: '+esc(typeof sheetWhy!=='undefined'&&sheetWhy||'masih memuat…')}</p>`
     + (rows.length?`<ul class="muted small">${rows.map(r=>`<li>${esc(r.t)} — ${r.v?r.v.length:0} server</li>`).join('')}</ul>`:'');
 }
 function renderSrv(){
