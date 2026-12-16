@@ -173,3 +173,14 @@ body.onb-open{overflow:hidden}
 
 .mnum.flash{animation:mflash 1.6s ease-out 3}
 @keyframes mflash{0%,100%{color:inherit;transform:scale(1)}30%{color:#34a853;transform:scale(1.18)}}
+
+/* Menu pilih server */
+#srv{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.srv-box{width:100%;max-width:560px;max-height:80vh;overflow:auto;background:var(--surface);border-radius:16px 16px 0 0;border-top:3px solid var(--red);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.srv-head{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem;margin-bottom:4px}
+.srv-x{width:32px;height:32px;border-radius:50%;background:var(--surface2)}
+.srv-list{display:grid;gap:8px;margin-top:12px}
+.srv-i{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-weight:600}
+.srv-i:hover{border-color:var(--red)}
+.srv-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--red);color:var(--on-red);display:grid;place-items:center;font-size:.8rem;font-weight:700}
+@media(min-width:700px){#srv{align-items:center}.srv-box{border-radius:16px}}
