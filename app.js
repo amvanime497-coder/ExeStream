@@ -358,13 +358,16 @@ const sameTeam = (a,b) => { const ta=tok(a), tb=tok(b); if(ta.join(' ')===tb.joi
   const ka=ta.filter(w=>w.length>=4&&!STOP.has(w)), kb=tb.filter(w=>w.length>=4&&!STOP.has(w)); return ka.some(w=>kb.includes(w)); };
 function blogHit(x){
   const p = x.t.split(' vs '); if(p.length!==2) return null;
-  return SHEET_MATCHES.find(b => b.u && Math.abs(b.at-x.at)<36e5*30 && (()=>{ const q=b.t.split(' vs '); return q.length===2 && ((sameTeam(p[0],q[0]) && sameTeam(p[1],q[1])) || (sameTeam(p[0],q[1]) && sameTeam(p[1],q[0]))); })()) || null;
+  // Jangan mensyaratkan URL utama/gratis: sebagian entri blog hanya menyimpan daftar link server.
+  const candidates = SHEET_MATCHES.filter(b => b.v && b.v.length && Math.abs(b.at-x.at)<36e5*30);
+  return candidates.find(b => { const q=b.t.split(' vs '); return q.length===2 && ((sameTeam(p[0],q[0]) && sameTeam(p[1],q[1])) || (sameTeam(p[0],q[1]) && sameTeam(p[1],q[0]))); }) || null;
 }
 function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
-/* Daftar server untuk satu laga (dari blog); kalau cuma ada satu link, langsung dibuka tanpa menu */
+/* Daftar server untuk satu laga dari blog. */
 function serversOf(x){
-  const h = x.v ? x : blogHit(x);
-  return h && h.v && h.v.length ? h.v : [];
+  if(x && Array.isArray(x.v) && x.v.length) return x.v;
+  const h = blogHit(x);
+  return h && Array.isArray(h.v) ? h.v : [];
 }
 function openLink(x,u){
   history.unshift({t:x.t,l:x.l,s:x.s,ts:Date.now()});
