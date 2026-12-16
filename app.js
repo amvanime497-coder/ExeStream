@@ -394,12 +394,16 @@ function tasriadiMatchUrl(x){
   return url.href;
 }
 function linkOf(x){
-  // Semua pertandingan sepak bola diarahkan ke halaman match3 per pertandingan.
-  // Jangan biarkan x.u / x.v lama mengalahkan URL match3 yang benar.
-  if(x && x.s==='bola') return tasriadiMatchUrl(x);
+  // Gunakan URL resmi per pertandingan dari data jadwal/Tasriadi.
+  // Jangan membuat token live sendiri: token tersebut ditetapkan oleh sumber.
+  if(!x) return '';
+  const direct = String(x.u||'').trim();
+  if(direct) return direct;
   const m = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
   const hit = Object.keys(m).find(k => norm(k)===norm(x.t));
-  return (x && x.u) || (hit && m[hit]) || blogLink(x) || '';
+  if(hit && m[hit]) return m[hit];
+  const sheet = blogHit(x);
+  return sheet && sheet.u ? sheet.u : '';
 }
 /* Cocokkan laga otomatis (dari jadwal liga) dengan laga di blog lewat nama tim, supaya link GRATIS-nya ikut */
 let SHEET_MATCHES = [];
@@ -423,15 +427,22 @@ function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
 /* Daftar server untuk satu laga dari sumber. */
 function serversOf(x){
   if(!x) return [];
-  // Selalu buka match3 khusus laga untuk sepak bola; jangan memakai URL lama
-  // yang bisa berakhir pada halaman pemberitahuan "website lama tidak aktif".
-  if(x.s==='bola'){
-    const url = tasriadiMatchUrl(x);
-    return url ? [{n:'Link Gratis (Tasriadi Bola)',u:url}] : [];
-  }
-  if(Array.isArray(x.v) && x.v.length) return x.v.filter(v=>v && v.u);
-  const h = blogHit(x);
-  return h && Array.isArray(h.v) ? h.v.filter(v=>v && v.u) : [];
+  // Ambil semua URL server asli dari baris pertandingan Tasriadi.
+  // Prioritas: daftar server langsung pada pertandingan, lalu baris sheet yang cocok.
+  const direct = Array.isArray(x.v) ? x.v.filter(v=>v && v.u) : [];
+  const sheet = blogHit(x);
+  const fromSheet = sheet && Array.isArray(sheet.v) ? sheet.v.filter(v=>v && v.u) : [];
+  const merged = [...direct, ...fromSheet];
+  const seen = new Set();
+  const servers = merged.filter(v=>{
+    const u=String(v.u||'').trim();
+    if(!u || seen.has(u)) return false;
+    seen.add(u); return true;
+  });
+  if(servers.length) return servers;
+  const url = linkOf(x);
+  // Jangan membuat URL match3 dengan live=Date.now() karena bukan ID sumber.
+  return url ? [{n:'Link Gratis (tautan sumber)',u:url}] : [];
 }
 function openLink(x,u){
   // Fungsi ini hanya mencatat riwayat. URL server tidak pernah dibuka di tab/jendela baru.
