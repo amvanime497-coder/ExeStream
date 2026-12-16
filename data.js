@@ -4,7 +4,7 @@
    ===================================================================== */
 
 // Halaman utama web Anda. Dipakai kalau sebuah laga belum punya link sendiri.
-const BLOG_URL = 'https://heylinktasriadibola2.blogspot.com/';
+const BLOG_URL = 'https://www.linktasriadi.com/';
 
 // Sumber jadwal: data yang sama dengan blog Anda. Jadwal baru di blog otomatis muncul di sini,
 // dan link "GRATIS" tiap laga otomatis dipakai tombol Tonton. Kosongkan ('') untuk mematikan.
