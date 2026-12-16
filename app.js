@@ -636,11 +636,12 @@ function rowToMatch(r){
 }
 let sheetWhy = '';
 async function fetchFeed(signal){
-  try{ const r = await fetch(SHEET,{signal}); if(r.ok) return r; sheetWhy = 'langsung: HTTP '+r.status; }
-  catch(e){ sheetWhy = 'langsung: diblokir browser/CORS atau tidak ada internet'; }
-  /* cadangan: lewat server sendiri (/api/feed) */
-  try{ const r = await fetch('/api/feed',{signal}); if(r.ok) return r; sheetWhy += ' | lewat server: HTTP '+r.status; }
-  catch(e){ sheetWhy += ' | lewat server: tidak bisa terhubung'; }
+  /* Utamakan proxy same-origin agar browser tidak terkena CORS dari blog. */
+  try{ const r = await fetch('/api/feed',{signal,headers:{'Accept':'application/json'}}); if(r.ok) return r; sheetWhy = 'proxy server: HTTP '+r.status; }
+  catch(e){ sheetWhy = 'proxy server: tidak bisa terhubung'; }
+  /* Cadangan langsung: tetap mendukung endpoint yang sudah mengizinkan CORS. */
+  try{ const r = await fetch(SHEET,{signal,headers:{'Accept':'application/json'}}); if(r.ok) return r; sheetWhy += ' | langsung: HTTP '+r.status; }
+  catch(e){ sheetWhy += ' | langsung: diblokir browser/CORS atau tidak ada internet'; }
   throw sheetWhy;
 }
 async function loadSheet(){
