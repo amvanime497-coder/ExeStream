@@ -331,8 +331,15 @@ $('#app').addEventListener('change',e=>{
 });
 $('#app').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const mt=e.target.closest && e.target.closest('.match[data-mid]'); if(mt && e.target===mt) location.hash='#match/'+encodeURIComponent(mt.dataset.mid); } });
 $('#app').addEventListener('click',e=>{
-  const mt = e.target.closest('.match[data-mid]'); if(mt){ location.hash = '#match/'+encodeURIComponent(mt.dataset.mid); return; }   // semua laga bola/basket: buka detail dulu (Tonton ada di bawahnya)
-  const w = e.target.closest('.watch'); if(w) return openPlayer(+w.dataset.id);
+  const w = e.target.closest('.watch');
+  if(w){
+    e.preventDefault();
+    e.stopPropagation();
+    const x = MATCHES.find(v=>String(v.id)===String(w.dataset.id));
+    if(x) location.hash = '#match/'+encodeURIComponent(x.eid||x.id);
+    return;
+  }
+  const mt = e.target.closest('.match[data-mid]'); if(mt){ location.hash = '#match/'+encodeURIComponent(mt.dataset.mid); return; }   // semua laga bola/basket: buka detail dulu
   const c = e.target.closest('.chip');
   if(c){
     const k=location.hash.slice(1), f=filter[k]||(filter[k]={l:'Semua',d:'all'});
@@ -346,9 +353,9 @@ $('#app').addEventListener('click',e=>{
 const norm = t => String(t).toLowerCase().replace(/\s+/g,' ').trim();
 function linkOf(x){
   const m = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
-  const l = (typeof LEAGUE_LINKS!=='undefined' && LEAGUE_LINKS) || {};
   const hit = Object.keys(m).find(k => norm(k)===norm(x.t));
-  return x.u || (hit && m[hit]) || blogLink(x) || l[x.l] || (typeof BLOG_URL!=='undefined' ? BLOG_URL : '');
+  // Tidak pernah fallback ke halaman blog umum: hanya URL server yang terkait laga.
+  return x.u || (hit && m[hit]) || blogLink(x) || '';
 }
 /* Cocokkan laga otomatis (dari jadwal liga) dengan laga di blog lewat nama tim, supaya link GRATIS-nya ikut */
 let SHEET_MATCHES = [];
@@ -370,28 +377,18 @@ function serversOf(x){
   return h && Array.isArray(h.v) ? h.v : [];
 }
 function openLink(x,u){
+  // Fungsi ini hanya mencatat riwayat. URL server tidak pernah dibuka di tab/jendela baru.
   history.unshift({t:x.t,l:x.l,s:x.s,ts:Date.now()});
   history = history.slice(0,100); store.set('history',history);
-  if(u) window.open(u,'_blank','noopener');
-}
-function pickServer(x,list){
-  closeServers();
-  const d = document.createElement('div'); d.id = 'srv';
-  d.innerHTML = `<div class="srv-box" role="dialog" aria-label="Pilih server"><div class="srv-head"><b>Pilih server</b><button class="srv-x" aria-label="Tutup">✕</button></div>
-    <p class="muted small">${esc(x.t)}</p>
-    <div class="srv-list">${list.map((v,i)=>`<button class="srv-i" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div></div>`;
-  d.addEventListener('click',e=>{
-    if(e.target===d || e.target.closest('.srv-x')) return closeServers();
-    const b = e.target.closest('.srv-i'); if(b){ const v = list[+b.dataset.i]; closeServers(); openLink(x,v.u); }
-  });
-  document.body.appendChild(d);
 }
 function closeServers(){ const d = document.getElementById('srv'); if(d) d.remove(); }
+function pickServer(x,list){
+  // Semua pilihan server ditampilkan pada halaman detail pertandingan di website ini.
+  location.hash = '#match/'+encodeURIComponent(x.eid||x.id);
+}
 function openPlayer(id){
-  const x = MATCHES.find(v=>v.id===id); if(!x) return;
-  const list = serversOf(x);
-  if(list.length>1) return pickServer(x,list);
-  openLink(x, list.length ? list[0].u : linkOf(x));
+  const x = MATCHES.find(v=>String(v.id)===String(id)); if(!x) return;
+  location.hash = '#match/'+encodeURIComponent(x.eid||x.id);
 }
 
 /* Super League: tampilkan dulu jadwal yang tersimpan dari kunjungan sebelumnya, lalu diperbarui di belakang layar */
@@ -609,13 +606,22 @@ function sportOf(r){
   if(/voli|volley|badminton|tenis|tennis|futsal|rugby|cricket|baseball/.test(t)) return null;
   return 'bola';
 }
+function parseBlogLinks(raw){
+  try{ return typeof raw==='string' ? JSON.parse(raw||'[]') : (raw||[]); }
+  catch(e){ return []; }
+}
+// Jangan tampilkan tautan berbayar maupun bagian artikel kelebihan/kekurangan sebagai server.
+function isExcludedBlogLink(link){
+  const label = String(link && (link.text||link.title)||'').toLowerCase();
+  return /link\s*resmi|berbayar|kelebihan|kekurangan/.test(label);
+}
 function allLinks(raw){
-  let ls = []; try{ ls = typeof raw==='string' ? JSON.parse(raw||'[]') : (raw||[]); }catch(e){}
-  return ls.filter(l=>l && l.url).map(l=>({n:String(l.text||'').trim()||'Server',u:l.url}));
+  const ls = parseBlogLinks(raw).filter(l=>l && l.url && !isExcludedBlogLink(l));
+  // Bagian gratis menjadi sumber utama. Tautan lain yang tersisa diperlakukan sebagai server alternatif.
+  return ls.map((l,i)=>({n:String(l.text||'').trim()||('Server '+(i+1)),u:l.url}));
 }
 function freeLink(raw){
-  let ls = []; try{ ls = typeof raw==='string' ? JSON.parse(raw||'[]') : (raw||[]); }catch(e){}
-  ls = ls.filter(l=>l && l.url);
+  const ls = parseBlogLinks(raw).filter(l=>l && l.url && !isExcludedBlogLink(l));
   const f = ls.find(l=>/gratis|free/i.test(l.text||'')) || ls[0];
   return f ? f.url : '';
 }
