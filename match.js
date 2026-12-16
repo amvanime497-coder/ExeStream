@@ -116,15 +116,9 @@ async function loadServerTarget(url, label, depth=0){
       const video=pl.querySelector('video'); video && video.play().catch(()=>{});
       return;
     }
-    if(data.kind==='page' && data.url){
-      pl.dataset.cur = 'page';
-      const frameUrl = '/api/frame?url='+encodeURIComponent(data.url);
-      pl.innerHTML = `<iframe title="${esc(label||'Halaman server')}" src="${frameUrl}" sandbox="allow-scripts allow-forms allow-presentation allow-downloads" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe><div class="mpbar"><span>${esc(label||'Server')}</span><span>Halaman server dibuka di ExeStream.</span></div>`;
-      return;
-    }
     if(data.kind==='embed' && data.url){
       pl.dataset.cur = 'embed';
-      pl.innerHTML = `<iframe title="${esc(label||'Live streaming')}" src="${esc(data.url)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe><div class="mpbar"><span>${esc(label||'Server')}</span><span>Siaran diputar di ExeStream.</span></div>`;
+      pl.innerHTML = `<iframe title="${esc(label||'Live streaming')}" src="${esc(data.url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe><div class="mpbar"><span>${esc(label||'Server')}</span><span>Siaran diputar di ExeStream.</span></div>`;
       return;
     }
     throw new Error('Halaman sumber tidak menyediakan alamat pemutar video.');
