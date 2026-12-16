@@ -1,12 +1,13 @@
 /* Halaman detail laga: skor langsung + menit + susunan pemain + tombol Tonton.
    Data dari /api/match (server sendiri): SofaScore → API-Football (kalau ada kunci) → cadangan terakhir.
    Live: jam berjalan tiap detik (mm:ss), skor & kejadian diperbarui tiap 10 detik, gol memberi kilatan pada skor. */
+let matchSrv = null, matchX = null;
 let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
 
 /* slug liga untuk sumber cadangan: dari laga itu sendiri, atau dicari lewat nama liga di FEEDS */
 function leagueOf(x){ if(x.p) return x.p; try{ const f = FEEDS.find(v=>v[0]===x.s && v[1]===x.l); return f ? f[3] : ''; }catch(e){ return ''; } }
 
-function stopMatchPoll(){ clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
+function stopMatchPoll(){ clearInterval(matchSrv); matchSrv = null; clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
 
 /* Jam pertandingan berjalan di browser (mm:ss), disinkronkan dengan waktu server */
 function liveClock(d){
@@ -30,6 +31,7 @@ function pageMatch(x){
     <a class="mback" href="#${esc(x.s)}">← Kembali</a>
     <div id="mhead">${mHead(x,null)}</div>
     <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
+    <div id="msrv"></div>
     <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
   </div>`;
 }
@@ -62,8 +64,19 @@ function failBox(msg){
 }
 
 /* ---------- Ambil data dari /api/match ---------- */
+/* Daftar server dari blog, tampil langsung di halaman (diperbarui sampai data blog selesai dimuat) */
+function renderSrv(){
+  const el = $('#msrv'), x = matchX; if(!el || !x) return;
+  const list = serversOf(x);
+  const key = JSON.stringify(list.map(v=>v.u));
+  if(el.dataset.k===key) return; el.dataset.k = key;
+  el.innerHTML = list.length
+    ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
+    : `<p class="muted small">Server untuk laga ini belum ada di blog.</p>`;
+}
 function startMatchPoll(x){
   stopMatchPoll();
+  matchX = x; renderSrv(); matchSrv = setInterval(renderSrv,2000);
   const tok = matchToken;
   /* Laga masih lama: belum ada skor/susunan pemain di sumber mana pun, jadi tidak perlu memanggil API */
   if(x.at - Date.now() > 2*864e5){
@@ -147,3 +160,4 @@ function mBody(d){
 }
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
+document.addEventListener('click',e=>{ const b = e.target.closest('.msrv-i'); if(b && matchX){ const v = serversOf(matchX)[+b.dataset.i]; if(v) openLink(matchX,v.u); } });
