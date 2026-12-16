@@ -76,20 +76,20 @@ function srvDebug(){
 function renderSrv(){
   const el = $('#msrv'), pl = $('#mplayer'), x = matchX; if(!el || !x) return;
   const list = serversOf(x);
-  const key = JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
+  const count = (typeof SHEET_MATCHES!=='undefined' && SHEET_MATCHES) ? SHEET_MATCHES.length : 0;
+  const key = JSON.stringify(list.map(v=>v.u))+':'+count;
   if(el.dataset.k===key) return; el.dataset.k = key;
-  // Pilihan server dan layar tersedia sebelum kickoff maupun saat pertandingan live.
+  // Layar tetap tersedia; daftar server ditampilkan tepat di bawah layar.
   if(pl){
-    pl.hidden = !list.length;
-    if(!pl.hidden && !pl.dataset.on){
+    pl.hidden = false;
+    if(!pl.dataset.on){
       pl.dataset.on = '1';
       pl.innerHTML = '<div class="mph">Pilih server di bawah untuk memuat tayangan di layar ini.</div>';
     }
-    if(!list.length){ pl.dataset.on=''; pl.dataset.cur=''; pl.innerHTML=''; }
   }
   el.innerHTML = list.length
-    ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
-    : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>${srvDebug()}`;
+    ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}" type="button"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
+    : `<h2>Pilih server</h2><p class="muted small">Server untuk pertandingan ini belum berhasil dimuat dari blog. ${esc(typeof sheetWhy!=='undefined'&&sheetWhy ? 'Status: '+sheetWhy : 'Menunggu data server dari blog…')}</p>${srvDebug()}`;
 }
 /* Klik server selalu memuat URL server di iframe halaman ini; tidak membuka tab/blog baru.
    Catatan: jika URL sumber adalah halaman pemberitahuan atau menolak iframe, aplikasi tidak
@@ -192,7 +192,7 @@ function mBody(d){
 }
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
-document.addEventListener('click',e=>{ const b = e.target.closest('.msrv-i'); if(b && matchX) playServer(+b.dataset.i); });
+document.addEventListener('click',e=>{ const b = e.target.closest('.msrv-i'); if(b && matchX){ e.preventDefault(); playServer(+b.dataset.i); } });
 
 // Tombol Tonton pada halaman detail mengarahkan ke daftar server di halaman yang sama.
 document.addEventListener('click',e=>{ if(e.target.closest('#mwatch')){ e.preventDefault(); const el=$('#msrv'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } });
