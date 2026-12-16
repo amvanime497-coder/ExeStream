@@ -94,18 +94,48 @@ function renderSrv(){
 /* Klik server selalu memuat URL server di iframe halaman ini; tidak membuka tab/blog baru.
    Catatan: jika URL sumber adalah halaman pemberitahuan atau menolak iframe, aplikasi tidak
    dapat mengubahnya menjadi video atau melewati pembatasan dari penyedia sumber. */
+async function loadServerTarget(url, label, depth=0){
+  const pl = $('#mplayer');
+  if(!pl || !url) return;
+  pl.hidden = false;
+  pl.dataset.cur = 'loading';
+  pl.innerHTML = `<div class="mph">Memuat ${esc(label||'server')}…</div>`;
+  try{
+    const r = await fetch('/api/resolve?url='+encodeURIComponent(url), {headers:{'Accept':'application/json'}});
+    const data = await r.json().catch(()=>null);
+    if(!r.ok || !data || !data.ok) throw new Error(data && data.error || 'Sumber server tidak dapat dibaca.');
+    if(data.kind==='choices' && Array.isArray(data.servers) && data.servers.length){
+      pl.dataset.cur = 'choices';
+      pl.innerHTML = `<div class="mph"><div><b>${esc(label||'Pilih server')}</b><p class="muted small">Pilih salah satu server yang tersedia untuk pertandingan ini.</p><div class="srv-list">${data.servers.map((v,i)=>`<button type="button" class="srv-i resolve-choice" data-url="${esc(v.u)}" data-label="${esc(v.n||('Server '+(i+1)))}"><span class="srv-n">${i+1}</span>${esc(v.n||('Server '+(i+1)))}</button>`).join('')}</div></div></div>`;
+      return;
+    }
+    if(data.kind==='media'){
+      const mediaUrl = esc(data.url);
+      pl.dataset.cur = 'media';
+      pl.innerHTML = `<video controls autoplay playsinline preload="metadata" style="display:block;width:100%;aspect-ratio:16/9;background:#000" src="${mediaUrl}"></video><div class="mpbar"><span>${esc(label||'Server')}</span><span>Siaran diputar di ExeStream.</span></div>`;
+      const video=pl.querySelector('video'); video && video.play().catch(()=>{});
+      return;
+    }
+    if(data.kind==='embed' && data.url){
+      pl.dataset.cur = 'embed';
+      pl.innerHTML = `<iframe title="${esc(label||'Live streaming')}" src="${esc(data.url)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe><div class="mpbar"><span>${esc(label||'Server')}</span><span>Siaran diputar di ExeStream.</span></div>`;
+      return;
+    }
+    throw new Error('Halaman sumber tidak menyediakan alamat pemutar video.');
+  }catch(err){
+    pl.dataset.cur = 'error';
+    pl.innerHTML = `<div class="mph"><div><b>Player tidak tersedia</b><p class="muted small">${esc(err && err.message || 'Server gagal dimuat.')}</p><p class="muted small">Sumber yang dipilih tidak memberikan URL video atau embed yang bisa diputar. Halaman informasi tidak akan ditampilkan sebagai pengganti player.</p></div></div>`;
+  }
+}
 function playServer(i){
   const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer');
   if(!v || !pl) return;
-  if(pl.dataset.cur===String(i)) return;
   if(!pl.dataset.logged){ pl.dataset.logged = '1'; openLink(x,''); }
-  pl.hidden = false;
-  pl.dataset.cur = String(i);
-  pl.innerHTML = `<iframe title="${esc(v.n)}" src="${esc(v.u)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe>
-    <div class="mpbar"><span>${esc(v.n)}</span><span>Jika yang tampil hanya halaman informasi, berarti URL server bukan URL pemutar video.</span></div>`;
   document.querySelectorAll('.msrv-i').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  loadServerTarget(v.u,v.n||('Server '+(i+1)));
   pl.scrollIntoView({behavior:'smooth',block:'start'});
 }
+
 function startMatchPoll(x){
   stopMatchPoll();
   matchX = x; renderSrv(); matchSrv = setInterval(renderSrv,2000);
@@ -192,7 +222,12 @@ function mBody(d){
 }
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
-document.addEventListener('click',e=>{ const b = e.target.closest('.msrv-i'); if(b && matchX){ e.preventDefault(); playServer(+b.dataset.i); } });
+document.addEventListener('click',e=>{
+  const b = e.target.closest('.msrv-i');
+  if(b && matchX){ e.preventDefault(); playServer(+b.dataset.i); return; }
+  const choice = e.target.closest('.resolve-choice');
+  if(choice){ e.preventDefault(); loadServerTarget(choice.dataset.url,choice.dataset.label||'Server'); }
+});
 
 // Tombol Tonton pada halaman detail mengarahkan ke daftar server di halaman yang sama.
 document.addEventListener('click',e=>{ if(e.target.closest('#mwatch')){ e.preventDefault(); const el=$('#msrv'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } });
