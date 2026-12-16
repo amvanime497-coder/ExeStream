@@ -27,15 +27,13 @@ function pageMatch(x){
       <div class="empty">Memuat data pertandingan… Kalau tidak muncul, laga ini mungkin sudah selesai.</div>`;
   }
   const p = x.t.split(' vs ');
-  const gratisUrl = typeof linkOf === 'function' ? linkOf(x) : '';
   return `<div id="mwrap">
     <a class="mback" href="#${esc(x.s)}">← Kembali</a>
     <div id="mhead">${mHead(x,null)}</div>
     <div id="mplayer" hidden></div>
     <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
-    ${gratisUrl ? `<button class="mwatch" id="mgratis" type="button" data-url="${esc(gratisUrl)}">Link Gratis (Tasriadi Bola)</button>` : ''}
     <div id="msrv"></div>
-    <button class="mwatch" id="mwatch" type="button">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
+    <button class="mwatch" id="mwatch">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
   </div>`;
 }
 
@@ -96,9 +94,37 @@ function renderSrv(){
 /* Klik server selalu memuat URL server di iframe halaman ini; tidak membuka tab/blog baru.
    Catatan: jika URL sumber adalah halaman pemberitahuan atau menolak iframe, aplikasi tidak
    dapat mengubahnya menjadi video atau melewati pembatasan dari penyedia sumber. */
+function isTasriadiMatchPage(raw){
+  try{
+    const u = new URL(raw, location.href);
+    return /(^|\.)blogspot\.com$/i.test(u.hostname) && /\/p\/match3\.html$/i.test(u.pathname);
+  }catch(_){ return false; }
+}
+
+function showSourcePage(url, label){
+  const pl = $('#mplayer');
+  if(!pl || !url) return;
+  let target;
+  try{ target = new URL(url, location.href); }
+  catch(_){ pl.dataset.cur='error'; pl.innerHTML='<div class="mph">URL server tidak valid.</div>'; return; }
+  if(!['http:','https:'].includes(target.protocol)){
+    pl.dataset.cur='error'; pl.innerHTML='<div class="mph">URL server harus menggunakan HTTP atau HTTPS.</div>'; return;
+  }
+  pl.hidden = false;
+  pl.dataset.cur = 'source-page';
+  pl.innerHTML = `<iframe title="${esc(label||'Halaman Tasriadi Bola')}" src="${esc(target.href)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="mpbar"><span>${esc(label||'Halaman sumber')}</span><span>Ditampilkan di dalam ExeStream.</span></div>`;
+  pl.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
 async function loadServerTarget(url, label, depth=0){
   const pl = $('#mplayer');
   if(!pl || !url) return;
+  // match3.html adalah halaman pertandingan Tasriadi yang harus ditampilkan utuh.
+  // Jangan di-scrape oleh /api/resolve karena itu menghilangkan tombol dan navigasi aslinya.
+  if(isTasriadiMatchPage(url)){
+    showSourcePage(url, label || 'Tasriadi Bola');
+    return;
+  }
   pl.hidden = false;
   pl.dataset.cur = 'loading';
   pl.innerHTML = `<div class="mph">Memuat ${esc(label||'server')}…</div>`;
@@ -129,38 +155,14 @@ async function loadServerTarget(url, label, depth=0){
     pl.innerHTML = `<div class="mph"><div><b>Player tidak tersedia</b><p class="muted small">${esc(err && err.message || 'Server gagal dimuat.')}</p><p class="muted small">Sumber yang dipilih tidak memberikan URL video atau embed yang bisa diputar. Halaman informasi tidak akan ditampilkan sebagai pengganti player.</p></div></div>`;
   }
 }
-/* Muat halaman sumber Tasriadi secara utuh di iframe, tanpa mengubah URL halaman induk.
-   Tidak memakai proxy: browser tetap menerapkan X-Frame-Options dan CSP milik sumber. */
-function openTasriadiFrame(url){
-  const pl = $('#mplayer');
-  if(!pl || !url) return;
-  let parsed;
-  try { parsed = new URL(url, location.href); }
-  catch (_) { pl.hidden = false; pl.innerHTML = '<div class="mph">URL Link Gratis tidak valid.</div>'; return; }
-  if(!['http:','https:'].includes(parsed.protocol)){
-    pl.hidden = false; pl.innerHTML = '<div class="mph">Hanya URL HTTP/HTTPS yang diizinkan.</div>'; return;
-  }
-  const x = matchX;
-  if(x && !pl.dataset.logged){
-    pl.dataset.logged = '1';
-    openLink(x, parsed.href);
-  }
-  pl.hidden = false;
-  pl.classList.add('tasriadi-frame');
-  pl.dataset.cur = 'tasriadi';
-  pl.innerHTML = `<div class="mpbar"><span>Halaman asli Tasriadi Bola</span><button type="button" class="btn2" id="mclose-tasriadi">Tutup</button></div>
-    <iframe title="Halaman Tasriadi Bola" src="${esc(parsed.href)}"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads"
-      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-      allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-  pl.scrollIntoView({behavior:'smooth',block:'start'});
-}
 function playServer(i){
   const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer');
   if(!v || !pl) return;
   if(!pl.dataset.logged){ pl.dataset.logged = '1'; openLink(x,''); }
   document.querySelectorAll('.msrv-i').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
-  loadServerTarget(v.u,v.n||('Server '+(i+1)));
+  // URL server berasal dari data tiap pertandingan; bukan URL Persija yang di-hardcode.
+  const target = v.u || (typeof linkOf==='function' ? linkOf(x) : '');
+  loadServerTarget(target,v.n||('Server '+(i+1)));
   pl.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -251,19 +253,6 @@ function mBody(d){
 
 document.addEventListener('click',e=>{ if(e.target.id==='mretry' && matchGo){ e.target.disabled=true; e.target.textContent='Memuat…'; matchGo(); setTimeout(()=>{ if(e.target.isConnected){ e.target.disabled=false; e.target.textContent='Coba lagi'; } },4000); } });
 document.addEventListener('click',e=>{
-  const gratis = e.target.closest('#mgratis');
-  if(gratis){
-    e.preventDefault();
-    e.stopPropagation();
-    openTasriadiFrame(gratis.dataset.url || '');
-    return;
-  }
-  if(e.target.closest('#mclose-tasriadi')){
-    e.preventDefault();
-    const pl = $('#mplayer');
-    if(pl){ pl.classList.remove('tasriadi-frame'); pl.dataset.cur=''; pl.innerHTML=''; pl.hidden=true; }
-    return;
-  }
   const b = e.target.closest('.msrv-i');
   if(b && matchX){ e.preventDefault(); playServer(+b.dataset.i); return; }
   const choice = e.target.closest('.resolve-choice');
