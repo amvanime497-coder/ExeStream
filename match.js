@@ -30,8 +30,8 @@ function pageMatch(x){
   return `<div id="mwrap">
     <a class="mback" href="#${esc(x.s)}">← Kembali</a>
     <div id="mhead">${mHead(x,null)}</div>
-    <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
     <div id="mplayer" hidden></div>
+    <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
     <div id="msrv"></div>
     <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
   </div>`;
@@ -88,7 +88,7 @@ function playServer(i){
   pl.innerHTML = `<iframe src="${esc(v.u)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
     <div class="mpbar"><span>${esc(v.n)}</span><a href="${esc(v.u)}" target="_blank" rel="noopener">Layar kosong? Buka di tab baru</a></div>`;
   document.querySelectorAll('.msrv-i').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
-  pl.scrollIntoView({behavior:'smooth',block:'center'});
+  pl.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function startMatchPoll(x){
   stopMatchPoll();
