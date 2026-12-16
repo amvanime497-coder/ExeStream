@@ -66,16 +66,23 @@ function failBox(msg){
 
 /* ---------- Ambil data dari /api/match ---------- */
 /* Daftar server dari blog, tampil langsung di halaman (diperbarui sampai data blog selesai dimuat) */
+/* Keterangan diagnosa: apa yang terbaca dari data blog */
+function srvDebug(){
+  const b = (typeof SHEET_MATCHES!=='undefined' && SHEET_MATCHES) || [];
+  const rows = b.filter(r=>/persija|madura|vs/i.test(r.t)).slice(0,6);
+  return `<p class="muted small">Data blog terbaca: ${b.length} laga, ${b.filter(r=>r.v&&r.v.length).length} punya server.${b.length?'':' (Data blog belum termuat / gagal diambil.)'}</p>`
+    + (rows.length?`<ul class="muted small">${rows.map(r=>`<li>${esc(r.t)} — ${r.v?r.v.length:0} server</li>`).join('')}</ul>`:'');
+}
 function renderSrv(){
   const el = $('#msrv'), pl = $('#mplayer'), x = matchX; if(!el || !x) return;
   const live = isLive(x) || (matchLast && matchLast.state==='in');
   const list = serversOf(x);
-  const key = live+JSON.stringify(list.map(v=>v.u));
+  const key = live+JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
   if(el.dataset.k===key) return; el.dataset.k = key;
   if(pl){ pl.hidden = !live || !list.length; if(!pl.hidden && !pl.dataset.on){ pl.dataset.on = '1'; pl.innerHTML = '<div class="mph">⚠️ Silakan pilih server yang tersedia di bawah ini ⚠️</div>'; } }
   el.innerHTML = list.length
     ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
-    : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>`;
+    : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>${srvDebug()}`;
 }
 /* Pilih server: laga live diputar di halaman ini (iframe), laga belum mulai dibuka di tab baru */
 function playServer(i){
