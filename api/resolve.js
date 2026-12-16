@@ -93,8 +93,16 @@ async function resolve(url, depth=0, seen=new Set()) {
   seen.add(url);
   const page = await fetchPublic(url);
   if (/^(video\/|application\/(vnd\.apple\.mpegurl|x-mpegurl))/.test(page.type) || /\.(m3u8|mp4|webm|mpd)(?:$|[?#])/i.test(page.finalUrl)) return { kind: 'media', url: page.finalUrl };
+  // Halaman pertandingan Tasriadi yang masih menampilkan tombol "Link Gratis"
+  // harus dibuka sebagai halaman di dalam proxy, bukan mengambil iframe iklan/player
+  // yang mungkin ada di bagian lain halaman. Tautan lanjutannya akan ditulis ulang.
+  if (/<a\b/i.test(page.body) && /(?:link|server)\s*(?:gratis|free)/i.test(page.body))
+    return { kind: 'page', url: page.finalUrl };
   const found = extract(page.body, page.finalUrl);
-  if (!found) throw new Error('Halaman ini hanya berisi informasi dan tidak menyediakan embed/video.');
+  // Halaman perantara biasa tetap ditampilkan di area player melalui proxy internal.
+  // Dengan begitu tautan di dalam halaman dapat diarahkan kembali ke area player,
+  // bukan menavigasi tab utama ExeStream.
+  if (!found) return { kind: 'page', url: page.finalUrl };
   if (found.kind === 'follow') return resolve(found.url, depth+1, seen);
   if (found.kind === 'media') return found.items[0];
   return { kind: 'choices', servers: found.items };
