@@ -359,21 +359,47 @@ function tasriadiSlugTeam(name){
     .replace(/[^a-z0-9]+/g,'-')
     .replace(/^-+|-+$/g,'');
 }
+function tasriadiLiveToken(x){
+  // live pada URL Tasriadi bukan nilai yang boleh diganti sembarang jika sumber
+  // sudah memberi token untuk pertandingan ini. Pertahankan token tersebut.
+  const candidates = [];
+  if(x && x.u) candidates.push(x.u);
+  const map = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
+  if(x && x.t){
+    const key = Object.keys(map).find(k => norm(k)===norm(x.t));
+    if(key && map[key]) candidates.push(map[key]);
+  }
+  if(x && Array.isArray(x.v)) x.v.forEach(v=>{ if(v && v.u) candidates.push(v.u); });
+  try {
+    const h = blogHit(x);
+    if(h && h.u) candidates.push(h.u);
+  } catch (_) {}
+  for(const value of candidates){
+    try {
+      const u = new URL(value, location.href);
+      const token = u.searchParams.get('live');
+      if(token) return token;
+    } catch (_) {}
+  }
+  return String(Date.now());
+}
 function tasriadiMatchUrl(x){
   const sides = String(x && x.t || '').split(/\s+vs\s+/i);
   if(sides.length!==2) return '';
   const slug = sides.map(tasriadiSlugTeam).filter(Boolean).join('-vs-');
   if(!slug) return '';
-  return 'https://heylinktasriadibola2.blogspot.com/p/match3.html?slug='+
-    encodeURIComponent(slug)+'&live='+Date.now();
+  const url = new URL('https://heylinktasriadibola2.blogspot.com/p/match3.html');
+  url.searchParams.set('slug', slug);
+  url.searchParams.set('live', tasriadiLiveToken(x));
+  return url.href;
 }
 function linkOf(x){
+  // Semua pertandingan sepak bola diarahkan ke halaman match3 per pertandingan.
+  // Jangan biarkan x.u / x.v lama mengalahkan URL match3 yang benar.
+  if(x && x.s==='bola') return tasriadiMatchUrl(x);
   const m = (typeof MATCH_LINKS!=='undefined' && MATCH_LINKS) || {};
   const hit = Object.keys(m).find(k => norm(k)===norm(x.t));
-  // Utamakan URL pertandingan/server yang benar-benar disediakan sumber.
-  // Jika belum ada, buat halaman match3 berdasarkan kedua nama tim.
-  return (x && x.u) || (hit && m[hit]) || blogLink(x) ||
-    (x && x.s==='bola' ? tasriadiMatchUrl(x) : '');
+  return (x && x.u) || (hit && m[hit]) || blogLink(x) || '';
 }
 /* Cocokkan laga otomatis (dari jadwal liga) dengan laga di blog lewat nama tim, supaya link GRATIS-nya ikut */
 let SHEET_MATCHES = [];
@@ -397,16 +423,15 @@ function blogLink(x){ const h = blogHit(x); return h ? h.u : ''; }
 /* Daftar server untuk satu laga dari sumber. */
 function serversOf(x){
   if(!x) return [];
-  // Data server eksplisit dari pertandingan selalu lebih akurat daripada slug buatan.
-  if(Array.isArray(x.v) && x.v.length) return x.v.filter(v=>v && v.u);
-  const h = blogHit(x);
-  if(h && Array.isArray(h.v) && h.v.length) return h.v.filter(v=>v && v.u);
-  // Fallback untuk seluruh pertandingan sepak bola, bukan hanya tim tertentu.
+  // Selalu buka match3 khusus laga untuk sepak bola; jangan memakai URL lama
+  // yang bisa berakhir pada halaman pemberitahuan "website lama tidak aktif".
   if(x.s==='bola'){
     const url = tasriadiMatchUrl(x);
     return url ? [{n:'Link Gratis (Tasriadi Bola)',u:url}] : [];
   }
-  return [];
+  if(Array.isArray(x.v) && x.v.length) return x.v.filter(v=>v && v.u);
+  const h = blogHit(x);
+  return h && Array.isArray(h.v) ? h.v.filter(v=>v && v.u) : [];
 }
 function openLink(x,u){
   // Fungsi ini hanya mencatat riwayat. URL server tidak pernah dibuka di tab/jendela baru.
