@@ -30,9 +30,11 @@ function pageMatch(x){
   return `<div id="mwrap">
     <a class="mback" href="#${esc(x.s)}">← Kembali</a>
     <div id="mhead">${mHead(x,null)}</div>
-    <div id="mplayer" hidden></div>
     <div id="mbody"><div class="empty">Memuat detail pertandingan…</div></div>
-    <div id="msrv"></div>
+    <section id="live-stream" aria-label="Live streaming">
+      <div id="msrv"></div>
+      <div id="mplayer" hidden></div>
+    </section>
     <button class="watch mwatch" data-id="${x.id}">Tonton ${esc(p[0]||'')}${p[1]?' vs '+esc(p[1]):''}</button>
   </div>`;
 }
@@ -75,25 +77,26 @@ function srvDebug(){
 }
 function renderSrv(){
   const el = $('#msrv'), pl = $('#mplayer'), x = matchX; if(!el || !x) return;
-  const live = isLive(x) || (matchLast && matchLast.state==='in');
   const list = serversOf(x);
-  const key = live+JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
+  const key = JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
   if(el.dataset.k===key) return; el.dataset.k = key;
-  if(pl){ pl.hidden = !live || !list.length; if(!pl.hidden && !pl.dataset.on){ pl.dataset.on = '1'; pl.innerHTML = '<div class="mph">⚠️ Silakan pilih server yang tersedia di bawah ini ⚠️</div>'; } }
+  // Player dan pilihan server tetap ditampilkan selama link server tersedia,
+  // tidak bergantung pada apakah API skor berhasil mengenali status LIVE.
+  if(pl){ pl.hidden = !list.length; if(!pl.hidden && !pl.dataset.on){ pl.dataset.on = '1'; pl.innerHTML = '<div class="mph">⚠️ Silakan pilih server yang tersedia di bawah ini ⚠️</div>'; } }
   el.innerHTML = list.length
     ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
     : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>${srvDebug()}`;
 }
-/* Pilih server: laga live diputar di halaman ini (iframe), laga belum mulai dibuka di tab baru */
+/* Pilih server: selalu coba putar di iframe halaman ini, tanpa membuka tab baru. */
 function playServer(i){
-  const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer'); if(!v) return;
-  const live = isLive(x) || (matchLast && matchLast.state==='in');
-  if(!live || !pl || pl.hidden) return openLink(x,v.u);
+  const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer'); if(!v || !pl) return;
+  let url; try { url = new URL(v.u, location.href); } catch(e) { return; }
+  if(!['http:','https:'].includes(url.protocol)) return;
   if(pl.dataset.cur===String(i)) return;
-  if(!pl.dataset.logged){ pl.dataset.logged = '1'; openLink(x,''); }
+  pl.hidden = false;
   pl.dataset.cur = i;
-  pl.innerHTML = `<iframe src="${esc(v.u)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
-    <div class="mpbar"><span>${esc(v.n)}</span><a href="${esc(v.u)}" target="_blank" rel="noopener">Layar kosong? Buka di tab baru</a></div>`;
+  pl.innerHTML = `<iframe src="${esc(url.href)}" title="${esc(v.n)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
+    <div class="mpbar"><span>${esc(v.n)}</span><a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">Layar kosong? Buka di tab baru</a></div>`;
   document.querySelectorAll('.msrv-i').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
   pl.scrollIntoView({behavior:'smooth',block:'start'});
 }
